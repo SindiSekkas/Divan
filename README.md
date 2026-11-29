@@ -1,44 +1,66 @@
-# divan
+<p align="center">
+  <img src="docs/screenshots/hero.png" alt="divan — браузер для Android TV, пульт — ваш телефон">
+</p>
 
-Браузер для Android TV, которым управляют с телефона. Пульт — веб-страница, которую телевизор сам раздаёт по Wi‑Fi,
-на телефон ничего ставить не нужно.
+<p align="center">
+  <img src="https://img.shields.io/badge/Android_TV-0D0E10?style=for-the-badge&logo=android&logoColor=D7FF3F" alt="Android TV">
+  <img src="https://img.shields.io/badge/Kotlin-0D0E10?style=for-the-badge&logo=kotlin&logoColor=D7FF3F" alt="Kotlin">
+  <img src="https://img.shields.io/badge/GPLv2-0D0E10?style=for-the-badge" alt="GPLv2">
+</p>
 
-- **Пульт:** тачпад (тап — клик, два пальца — прокрутка), полоса прокрутки под большой палец, стрелки с OK,
-  отправка ссылок и поиск, клавиатура с живым вводом (сама открывается, когда на ТВ активно текстовое поле).
-- **Видео:** divan замечает, что на странице играет видео (и внутри чужих iframe), предлагает открыть его во весь экран,
-  а телефон переключается в медиапульт: пауза, ±10 с, перемотка по полосе, скорость.
-- **Свой DNS только для браузера:** Cloudflare, AdGuard, Quad9 или свой DNS-over-HTTPS. Система не затрагивается.
-- **OpenVPN только для браузера:** `.ovpn` загружается с телефона, VPN включается там же. Остальные приложения ТВ идут мимо.
-- **Главный экран:** QR-код для подключения, строка поиска, избранное (правится с телефона ★ и в настройках),
-  «Продолжить» с картинками страниц и прогрессом видео, кнопки «Телефон» и «DNS» с панелями.
-- **Без телефона:** всё работает с обычного пульта — стрелки и курсор, меню страницы (кнопка «Меню» или долгое OK:
-  адрес, назад/вперёд, избранное, масштаб), клавиатура телевизора, полные настройки на самом ТВ.
-- **Первый запуск:** поиск, блокировка рекламы, QR и короткое обучение (навигация, видео, меню) со шпаргалкой.
-- **Прокси:** SOCKS5 или HTTP для браузера — «VPN без системного VPN», без утечек мимо прокси.
+Браузер для телевизора, которым удобно управлять с дивана. Телефон становится пультом: ставить на него ничего не нужно,
+достаточно навести камеру на QR-код на экране.
 
-## Сборка
+## Что умеет
 
-Нужны Android Studio (JDK, SDK), NDK 30.0.14904198 и `swig` (`brew install swig`).
+- 📱 **Телефон — пульт.** Тачпад, стрелки, клавиатура и отправка ссылок прямо на экран.
+- 🎬 **Видео во весь экран.** divan сам замечает, что на странице играет видео, и предлагает развернуть его. Телефон в это время превращается в медиапульт.
+- 🛡️ **Свой DNS только для браузера.** AdGuard, Cloudflare, Quad9 или любой DNS-over-HTTPS. Остальной телевизор не затрагивается.
+- 🔒 **VPN и прокси только для браузера.** OpenVPN (`.ovpn` загружается с телефона), SOCKS5 или HTTP.
+- 📺 **Можно и без телефона.** Курсор, меню страницы и все настройки работают с обычного пульта.
+
+## Как выглядит
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/tv-video.jpg" alt="Найденное видео"></td>
+    <td><img src="docs/screenshots/tv-player.jpg" alt="Плеер"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Нашёл видео и предлагает открыть его на весь экран</sub></td>
+    <td align="center"><sub>Свой плеер с перемоткой и скоростью</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/tv-menu.jpg" alt="Меню страницы"></td>
+    <td><img src="docs/screenshots/tv-settings.jpg" alt="Настройки"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Меню страницы — кнопка «Меню» на пульте</sub></td>
+    <td align="center"><sub>Настройки прямо на телевизоре</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/phone-remote.png" width="240" alt="Пульт">&nbsp;&nbsp;
+  <img src="docs/screenshots/phone-media.png" width="240" alt="Медиапульт">&nbsp;&nbsp;
+  <img src="docs/screenshots/phone-favorites.png" width="240" alt="Избранное">
+  <br>
+  <sub>Пульт · медиапульт · избранное на телефоне</sub>
+</p>
+
+## Установка
+
+Понадобятся Android Studio, NDK 30.0.14904198 и `swig` (`brew install swig`).
 
 ```bash
-git submodule update --init --recursive --depth 1
+git clone --recursive https://github.com/SindiSekkas/Divan.git && cd Divan
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-./gradlew test assembleDebug
+./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Запустите divan на телевизоре и наведите камеру телефона на QR-код.
 
-## Как устроено
+## Лицензия
 
-- `app/…/MainActivity.kt` — WebView во весь экран, курсор, клавиши, видео, DNS и VPN.
-- `app/…/RemoteServer.kt` — HTTP и WebSocket на порту 8080, отдаёт пульт `assets/remote.html`.
-- `app/…/Pairing.kt` — ключ из QR-кода или 4-значный код; без него управлять телевизором нельзя.
-- `app/…/Net.kt` — DNS-over-HTTPS и локальный прокси, через который ходит WebView, когда выбран свой DNS.
-- `app/assets/inject.js` — скрипт в каждой странице: находит видео и поля ввода, делает «полный экран».
-- `openvpn/` — обёртка над [OpenVPN for Android](https://github.com/schwabe/ics-openvpn) из подмодуля `vpn/ics-openvpn`.
-
-## Лицензии
-
-OpenVPN for Android распространяется под GPLv2, поэтому собранный divan тоже подпадает под GPLv2.
-Шрифты Manrope и Unbounded — SIL Open Font License.
+GPLv2, потому что внутри [OpenVPN for Android](https://github.com/schwabe/ics-openvpn). Шрифты Manrope и Unbounded — SIL Open Font License.
