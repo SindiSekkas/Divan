@@ -106,6 +106,25 @@ class CursorView(ctx: Context) : View(ctx) {
     }
 }
 
+/** Thin lime line along the top of the TV while a page loads. */
+class LoadBar(ctx: Context) : View(ctx) {
+    private var f = 0f
+    private val paint = Paint().apply { color = ACCENT }
+
+    init {
+        alpha = 0f
+    }
+
+    fun progress(p: Int) {
+        animate().cancel()
+        f = p.coerceIn(0, 100) / 100f
+        invalidate()
+        if (p >= 100) animate().alpha(0f).setStartDelay(200).setDuration(300) else alpha = 1f
+    }
+
+    override fun onDraw(c: Canvas) = c.drawRect(0f, 0f, width * f, height.toFloat(), paint)
+}
+
 /** "Open the video full screen?" card at the bottom of the screen. */
 class PromptView(ctx: Context) : LinearLayout(ctx) {
     var shown = false

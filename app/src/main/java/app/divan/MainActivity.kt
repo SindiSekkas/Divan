@@ -21,6 +21,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -71,6 +72,9 @@ class MainActivity : Activity() {
     private lateinit var toast: TextView
     private lateinit var prompt: PromptView
     private lateinit var hud: Hud
+    private lateinit var loadBar: LoadBar
+    private var loadSent = -1
+    private var opening = false // the phone asked to open a page and the "Открываю…" toast is up
     private lateinit var pairing: Pairing
     private var server: RemoteServer? = null
     private val resolver = Resolver()
@@ -118,6 +122,8 @@ class MainActivity : Activity() {
             alpha = 0f
         }
         root.addView(web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        loadBar = LoadBar(this)
+        root.addView(loadBar, FrameLayout.LayoutParams(MATCH_PARENT, dp(3f), Gravity.TOP))
         root.addView(hud, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
         root.addView(prompt, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
             .apply { bottomMargin = dp(24f) })
@@ -185,6 +191,16 @@ class MainActivity : Activity() {
                 video = null; videoFrame = null; inputFrame = null; videoFull = false; promptedFor = ""
                 prompt.hide()
                 server?.broadcast("""{"t":"video","gone":true}""")
+                loadSent = -1
+                if (url != HOME) loadProgress(5)
+            }
+
+            override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) {
+                if (!r.isForMainFrame) return
+                opening = false
+                loadBar.progress(100)
+                showToast("Не открылось: ${e.description}", 5000)
+                server?.broadcast(JSONObject().put("t", "load").put("err", e.description.toString()).toString())
             }
 
             override fun onPageFinished(v: WebView, url: String) {
@@ -212,6 +228,10 @@ class MainActivity : Activity() {
                 v.url?.takeIf { it != HOME }?.let { remember(it, title) }
                 pushPage()
             }
+
+            override fun onProgressChanged(v: WebView, p: Int) {
+                if (v.url != HOME) loadProgress(p)
+            }
         }
         requestFocus()
     }
@@ -229,7 +249,13 @@ class MainActivity : Activity() {
             }
             "tap" -> if (videoFull) media("toggle") else tap()
             "drag" -> if (!videoFull) drag(m.optInt("p"), x, y)
-            "open" -> m.optString("u").takeIf { it.isNotBlank() }?.let { web.loadUrl(toUrl(it)) }
+            "open" -> m.optString("u").takeIf { it.isNotBlank() }?.let {
+                val url = toUrl(it)
+                opening = true
+                showToast("Открываю ${host(url).ifEmpty { url }}…", 30_000)
+                server?.broadcast(JSONObject().put("t", "load").put("p", 0).put("host", host(url)).toString())
+                web.loadUrl(url)
+            }
             "text" -> insertText(m.optString("s"))
             "key" -> when (val k = m.optString("k")) {
                 "home" -> goHome()
@@ -329,8 +355,14 @@ class MainActivity : Activity() {
         val code = e.keyCode
         val ours = code in ARROWS || code in OK_KEYS || code in MEDIA_KEYS || code == KeyEvent.KEYCODE_BACK
         val busy = videoFull || prompt.shown || fullscreen != null
-        // On the home screen the tiles take arrows/OK themselves (focus navigation in home.html); Back leaves the app.
-        if (!ours || (!busy && onHome && code != KeyEvent.KEYCODE_BACK)) return super.dispatchKeyEvent(e)
+        if (!ours) return super.dispatchKeyEvent(e)
+        // On the home screen the tiles take arrows/OK themselves (focus navigation in home.html). Hand the key to the
+        // page and consume it: when the page has nowhere to go (Up from the top row) Android would otherwise run its
+        // own focus search and the focus would jump sideways.
+        if (!busy && onHome && code != KeyEvent.KEYCODE_BACK) {
+            web.dispatchKeyEvent(e)
+            return true
+        }
         if (code == KeyEvent.KEYCODE_BACK && !busy && onHome && !web.canGoBack()) return super.dispatchKeyEvent(e)
         if (e.action == KeyEvent.ACTION_DOWN && (e.repeatCount == 0 || code in ARROWS)) press(code, e.repeatCount)
         return true
@@ -624,12 +656,28 @@ class MainActivity : Activity() {
         server?.broadcast(msg)
     }
 
-    private fun showToast(text: String) {
+    private fun showToast(text: String, ms: Long = 2500) {
         toast.text = text
         toast.animate().cancel()
         toast.alpha = 1f
         main.removeCallbacks(hideToast)
-        main.postDelayed(hideToast, 2500)
+        main.postDelayed(hideToast, ms)
+    }
+
+    private fun host(url: String?) = url?.let { Uri.parse(it).host?.removePrefix("www.") } ?: ""
+
+    /** Lime line on the TV, plus the phone's "Открывается на ТВ" bar (every 10 % is plenty). */
+    private fun loadProgress(p: Int) {
+        loadBar.progress(p)
+        if (p == 100 || p - loadSent >= 10 || p < loadSent) {
+            loadSent = p
+            server?.broadcast(JSONObject().put("t", "load").put("p", p).put("host", host(web.url)).toString())
+        }
+        if (p == 100 && opening) {
+            opening = false
+            main.removeCallbacks(hideToast)
+            hideToast.run()
+        }
     }
 
     /** Injected input isn't "user activity" for the screensaver, so hold the screen on for a while after each command. */

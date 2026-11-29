@@ -32,6 +32,15 @@ form{display:flex;gap:8px;margin:0}
 .btn{height:52px;padding:0 20px;border:0;border-radius:26px;background:#D7FF3F;color:#0D0E10;font-weight:700}
 .btn.dim{background:#202328;color:#F2F2EE}
 .kbhint #kb{box-shadow:0 0 0 2px #D7FF3F}
+#load{display:none;flex-direction:column;gap:6px;margin-top:-2px}
+#load.on{display:flex}
+#loadText{font-size:13px;font-weight:600;color:#A3A7AE}
+#loadText.good{color:#D7FF3F}
+#loadText.bad{color:#FF8A5C}
+.lbar{height:3px;border-radius:2px;background:#22252A;overflow:hidden}
+.lbar i{display:block;height:100%;width:0;background:#D7FF3F;transition:width .25s}
+.lbar.busy i{width:30%;animation:lslide 1s ease-in-out infinite}
+@keyframes lslide{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
 #kbrow{display:none}
 .kb #kbrow{display:flex}
 .tabs{height:44px;flex:none;padding:4px;border-radius:22px;background:#17191C;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
@@ -118,6 +127,7 @@ h3{margin:12px 0 0;font-size:13px;font-weight:600;color:#8C919A;text-transform:u
     <input id="url" class="field" type="text" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ссылка или поиск" aria-label="Ссылка или поиск">
     <button class="btn" type="submit">Открыть</button>
   </form>
+  <div id="load" role="status"><span id="loadText"></span><div class="lbar" id="lbar"><i id="lbarFill"></i></div></div>
 
   <form id="kbrow" onsubmit="return false">
     <input id="kb" class="field" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Текст для поля на телевизоре" placeholder="Печатайте — текст сразу на ТВ">
@@ -267,6 +277,7 @@ function onMessage(m) {
   if (m.t === 'dnsres') res($('#dnsRes'), m.ok, m.text);
   if (m.t === 'vpnres') res($('#vpnRes'), m.ok, m.text);
   if (m.t === 'proxyres') res($('#proxyRes'), m.ok, m.text);
+  if (m.t === 'load') onLoad(m);
 }
 
 // --- video ---
@@ -362,7 +373,36 @@ function drawCode() {
 }
 for (const ev of ['input', 'focus', 'blur']) $('#code').addEventListener(ev, drawCode);
 $('#code').addEventListener('input', e => { if (e.target.value.length === 4) $('#pairBtn').click(); });
-$('#go').onsubmit = e => { e.preventDefault(); const u = $('#url').value.trim(); if (u) { send({ t: 'open', u }); $('#url').blur(); } };
+// --- what's happening on the TV after "Открыть" (and after any link click) ---
+let loadHide = 0, loadWait = 0;
+function showLoad(text, cls, p) { // p: null = still waiting (moving stripe), number = percent, -1 = no bar
+  clearTimeout(loadHide);
+  $('#load').classList.add('on');
+  $('#loadText').textContent = text;
+  $('#loadText').className = cls || '';
+  $('#lbar').classList.toggle('busy', p === null);
+  $('#lbar').style.visibility = p === -1 ? 'hidden' : 'visible';
+  $('#lbarFill').style.width = p === null || p === -1 ? '' : p + '%';
+}
+function hideLoad(ms) { clearTimeout(loadHide); loadHide = setTimeout(() => $('#load').classList.remove('on'), ms); }
+function onLoad(m) {
+  clearTimeout(loadWait);
+  if (m.err) { showLoad('Не открылось: ' + m.err, 'bad', -1); hideLoad(5000); }
+  else if (m.p >= 100) { showLoad('Открыто на телевизоре', 'good', 100); hideLoad(1500); }
+  else showLoad('Открывается на ТВ' + (m.host ? ' · ' + m.host : '') + '…', '', Math.max(m.p, 8));
+}
+$('#go').onsubmit = e => {
+  e.preventDefault();
+  const u = $('#url').value.trim();
+  if (!u) return;
+  $('#url').blur();
+  if (!ws || ws.readyState !== 1) { showLoad('Нет связи с телевизором', 'bad', -1); return hideLoad(4000); }
+  send({ t: 'open', u });
+  navigator.vibrate?.(15);
+  showLoad('Отправляю на телевизор…', '', null);
+  clearTimeout(loadWait);
+  loadWait = setTimeout(() => { showLoad('Телевизор не ответил', 'bad', -1); hideLoad(4000); }, 5000);
+};
 $$('[data-key]').forEach(b => b.onclick = () => { send({ t: 'key', k: b.dataset.key }); navigator.vibrate?.(8); });
 
 // --- touchpad: one finger moves, tap clicks, two fingers scroll ---

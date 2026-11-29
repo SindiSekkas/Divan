@@ -114,7 +114,7 @@ document.addEventListener('keydown', e => {
     if (el === now) continue;
     const [x, y] = c(el.getBoundingClientRect());
     const along = (x - x0) * dir[0] + (y - y0) * dir[1];
-    if (along <= 0) continue;
+    if (along < 10) continue; // same row/column: the focused tile is scaled, so centers differ by a hair
     const across = Math.abs((x - x0) * dir[1]) + Math.abs((y - y0) * dir[0]);
     const d = along + across * 3;
     if (d < bestD) { bestD = d; best = el; }
