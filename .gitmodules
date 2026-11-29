@@ -1,0 +1,3 @@
+[submodule "vpn/ics-openvpn"]
+	path = vpn/ics-openvpn
+	url = https://github.com/schwabe/ics-openvpn

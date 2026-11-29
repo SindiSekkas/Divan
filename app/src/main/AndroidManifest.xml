@@ -6,7 +6,9 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
+    <!-- ICSOpenVPNApplication wires up OpenVPN status reporting between the app and its VPN process -->
     <application
+        android:name="de.blinkt.openvpn.core.ICSOpenVPNApplication"
         android:label="divan"
         android:icon="@drawable/banner"
         android:banner="@drawable/banner"

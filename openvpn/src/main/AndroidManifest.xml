@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the parts of OpenVPN for Android that divan uses: the VPN service and its helpers, no UI. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- the keep-alive job OpenVPN schedules is persisted, which Android only allows with this -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <application>
+        <service
+            android:name=".core.OpenVPNService"
+            android:exported="true"
+            android:foregroundServiceType="specialUse"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:process=":openvpn">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="vpn" />
+        </service>
+        <service
+            android:name=".core.OpenVPNStatusService"
+            android:exported="false"
+            android:process=":openvpn" />
+        <service
+            android:name=".core.keepVPNAlive"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:process=":openvpn" />
+        <activity
+            android:name=".activities.DisconnectVPN"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@style/blinkt.dialog" />
+        <activity
+            android:name=".LaunchVPN"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@style/blinkt.dialog" />
+        <activity
+            android:name=".activities.NotImplemented"
+            android:exported="false" />
+        <activity-alias
+            android:name=".activities.LogWindow"
+            android:exported="false"
+            android:targetActivity=".activities.NotImplemented" />
+    </application>
+</manifest>

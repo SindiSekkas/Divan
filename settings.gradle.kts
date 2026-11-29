@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "divan"
-include(":app")
+include(":app", ":openvpn")

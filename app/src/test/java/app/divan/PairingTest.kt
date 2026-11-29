@@ -21,6 +21,16 @@ class PairingTest {
     }
 
     @Test
+    fun customDns() {
+        assertEquals("https://1.1.1.1/dns-query", dohUrl("1.1.1.1"))
+        assertEquals("https://dns.example.com/dns-query", dohUrl(" dns.example.com "))
+        assertEquals("https://dns.example.com/q", dohUrl("dns.example.com/q"))
+        assertEquals("https://dns.example.com/dns-query", dohUrl("https://dns.example.com/dns-query"))
+        assertEquals(null, dohUrl("http://dns.example.com/dns-query")) // unencrypted is refused
+        assertEquals(null, dohUrl(""))
+    }
+
+    @Test
     fun pairing() {
         val p = Pairing("secret", "1234")
         assertTrue(p.check("secret", null))

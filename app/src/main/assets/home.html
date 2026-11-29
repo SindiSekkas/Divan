@@ -8,14 +8,16 @@
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#0D0E10;color:#F2F2EE;font-family:Manrope,system-ui,sans-serif;overflow:hidden}
-main{height:1080px;padding:72px 112px;display:flex}
+main{height:1080px;padding:64px 112px 72px;display:flex}
 .word,h1,.code span,.tiles i{font-family:Unbounded,sans-serif;font-weight:500}
 .word{font-size:40px;letter-spacing:-.02em}
 .word b{color:#D7FF3F;font-weight:500}
 h1{margin:0;font-size:96px;line-height:1.04;letter-spacing:-.035em}
+h2{margin:0 0 24px;font-size:24px;font-weight:600;color:#8C919A}
 p{margin:0;font-size:30px;line-height:1.45;color:#A3A7AE;max-width:780px}
-.status{display:flex;align-items:center;gap:16px;font-size:24px;color:#A3A7AE}
-.dot{width:14px;height:14px;border-radius:7px;background:#D7FF3F}
+.chips{display:flex;align-items:center;gap:16px}
+.chip{height:56px;padding:0 24px 0 22px;border-radius:28px;background:#17191C;display:flex;align-items:center;gap:14px;font-size:22px;font-weight:500}
+.dot{width:12px;height:12px;border-radius:6px;background:#D7FF3F}
 .addr{font-size:24px;color:#A3A7AE}
 .addr b{font-family:'JetBrains Mono',monospace;font-weight:400;color:#F2F2EE}
 .pair{gap:120px}
@@ -25,12 +27,16 @@ p{margin:0;font-size:30px;line-height:1.45;color:#A3A7AE;max-width:780px}
 .code{display:flex;gap:16px}
 .code span{width:96px;height:112px;border-radius:20px;background:#202328;display:flex;align-items:center;justify-content:center;font-size:56px}
 .go{flex-direction:column}
-.top{display:flex;align-items:center;justify-content:space-between}
-.tiles{margin-top:72px;display:grid;grid-template-columns:repeat(4,256px);gap:32px}
+.top{display:flex;align-items:center;justify-content:space-between;height:56px}
+a{outline:none;transition:transform .12s}
+a:focus,a:hover{outline:4px solid #D7FF3F;outline-offset:6px;transform:scale(1.04)}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:32px}
 .tiles a{height:176px;padding:24px;border-radius:24px;background:#17191C;color:#F2F2EE;text-decoration:none;display:flex;flex-direction:column;justify-content:space-between;font-size:24px;font-weight:600}
-.tiles a:hover{outline:4px solid #D7FF3F;outline-offset:6px}
 .tiles i{font-style:normal;font-size:48px;line-height:1}
-.tiles small{display:block;margin-top:4px;font-size:18px;font-weight:400;color:#8C919A}
+.tiles small,.recent small{display:block;margin-top:4px;font-size:18px;font-weight:400;color:#8C919A}
+.recent{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+.recent a{height:128px;padding:24px;border-radius:24px;background:#141518;color:#F2F2EE;text-decoration:none;display:flex;flex-direction:column;justify-content:space-between}
+.recent b{font-size:24px;font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 body.on .pair,body:not(.on) .go{display:none}
 </style>
 </head>
@@ -42,7 +48,7 @@ body.on .pair,body:not(.on) .go{display:none}
       <h1>Телефон —<br>это пульт</h1>
       <p>Наведите камеру телефона на QR-код. Телефон должен быть в той же Wi‑Fi сети, что и телевизор.</p>
     </div>
-    <div class="status"><span class="dot"></span>Ждём телефон…</div>
+    <div class="chips"><span class="chip"><span class="dot"></span>Ждём телефон…</span></div>
   </section>
   <section class="card">
     <div class="qr"><svg viewBox="0 0 {{QRN}} {{QRN}}" width="400" height="400" shape-rendering="crispEdges" aria-label="QR-код пульта"><path d="{{QR}}" fill="#0D0E10"></path></svg></div>
@@ -53,18 +59,60 @@ body.on .pair,body:not(.on) .go{display:none}
 <main class="go">
   <div class="top">
     <div class="word">divan<b>.</b></div>
-    <div class="status"><span class="dot"></span>Телефон подключён</div>
+    <div class="chips" id="chips"></div>
   </div>
-  <h1 style="margin-top:120px;font-size:76px;letter-spacing:-.03em">Куда пойдём?</h1>
-  <p style="margin-top:24px">Отправьте ссылку с телефона или выберите сайт.</p>
+  <h1 style="margin-top:72px;font-size:76px;letter-spacing:-.03em">Куда пойдём?</h1>
+  <p style="margin-top:20px">Отправьте ссылку с телефона или выберите сайт стрелками пульта.</p>
+  <h2 style="margin-top:56px">Избранное</h2>
   <nav class="tiles">
     <a href="https://www.youtube.com"><i style="color:#FF8A5C">Y</i><span>YouTube<small>youtube.com</small></span></a>
     <a href="https://www.kinopoisk.ru"><i style="color:#FFB347">К</i><span>Кинопоиск<small>kinopoisk.ru</small></span></a>
     <a href="https://www.twitch.tv"><i style="color:#B9A3FF">T</i><span>Twitch<small>twitch.tv</small></span></a>
+    <a href="https://vkvideo.ru"><i style="color:#7CB8FF">V</i><span>VK Видео<small>vkvideo.ru</small></span></a>
+    <a href="https://rutube.ru"><i style="color:#FF8FC7">R</i><span>Rutube<small>rutube.ru</small></span></a>
     <a href="https://ru.wikipedia.org"><i>W</i><span>Википедия<small>wikipedia.org</small></span></a>
   </nav>
+  <div style="margin-top:48px">{{RECENT}}</div>
   <div class="addr" style="margin-top:auto">Ещё один телефон: <b>{{URL}}</b>, код {{CODE}}</div>
 </main>
-<script>function setPhones(n){document.body.classList.toggle('on',n>0)}</script>
+<script>
+function chip(text, dot) {
+  const c = document.createElement('span');
+  c.className = 'chip';
+  if (dot) { const d = document.createElement('span'); d.className = 'dot'; c.appendChild(d); }
+  c.appendChild(document.createTextNode(text));
+  return c;
+}
+function setState(s) {
+  document.body.classList.toggle('on', s.phones > 0);
+  const chips = document.getElementById('chips');
+  chips.replaceChildren(chip(s.phones > 1 ? 'Телефонов: ' + s.phones : 'Телефон подключён', true));
+  if (s.dns) chips.appendChild(chip('DNS · ' + s.dns));
+  if (s.vpn) chips.appendChild(chip('VPN', true));
+  if (s.phones > 0 && !document.activeElement.closest('a')) document.querySelector('.go a').focus();
+}
+// Arrow keys jump between the tiles: pick the nearest one in that direction.
+document.addEventListener('keydown', e => {
+  const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!dir) return;
+  e.preventDefault();
+  const list = [...document.querySelectorAll('.go a')];
+  const now = document.activeElement;
+  if (!list.includes(now)) return list[0]?.focus();
+  const c = r => [r.left + r.width / 2, r.top + r.height / 2];
+  const [x0, y0] = c(now.getBoundingClientRect());
+  let best = null, bestD = Infinity;
+  for (const el of list) {
+    if (el === now) continue;
+    const [x, y] = c(el.getBoundingClientRect());
+    const along = (x - x0) * dir[0] + (y - y0) * dir[1];
+    if (along <= 0) continue;
+    const across = Math.abs((x - x0) * dir[1]) + Math.abs((y - y0) * dir[0]);
+    const d = along + across * 3;
+    if (d < bestD) { bestD = d; best = el; }
+  }
+  best?.focus();
+});
+</script>
 </body>
 </html>
