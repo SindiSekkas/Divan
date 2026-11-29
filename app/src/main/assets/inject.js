@@ -159,8 +159,8 @@
     post(info(v));
   };
 
-  const editable = el => !!el && (el.isContentEditable || el.tagName === 'TEXTAREA' ||
-    (el.tagName === 'INPUT' && !/^(button|checkbox|radio|submit|reset|file|range|color|image|hidden)$/i.test(el.type)));
+  const editable = el => !!el && (el.isContentEditable || (!el.readOnly && (el.tagName === 'TEXTAREA' ||
+    (el.tagName === 'INPUT' && !/^(button|checkbox|radio|submit|reset|file|range|color|image|hidden)$/i.test(el.type)))));
   document.addEventListener('focusin', e => post({ t: 'focus', editable: editable(e.target) }), true);
   document.addEventListener('focusout', () => post({ t: 'focus', editable: false }), true);
 })();

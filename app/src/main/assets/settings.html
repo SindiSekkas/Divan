@@ -6,6 +6,7 @@
 <title>divan · Настройки</title>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;family=Manrope:wght@400;500;600;700&amp;family=Unbounded:wght@400;500;600&amp;display=swap" rel="stylesheet">
 <style>
+input:read-only{caret-color:transparent} /* walked past, not being typed into */
 :root{--acc:#D7FF3F}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#0D0E10;color:#F2F2EE;font-family:Manrope,system-ui,sans-serif;overflow:hidden}
@@ -209,6 +210,7 @@ function field(k, placeholder, label) {
   i.setAttribute('inputmode', 'url');
   i.setAttribute('autocapitalize', 'off');
   i.setAttribute('enterkeyhint', 'done');
+  i.readOnly = true; // until OK, see the keydown handler below
   return i;
 }
 const dnsInput = field('in-dns', 'https://dns.example.com/dns-query или 1.1.1.1', 'Свой DNS-сервер');
@@ -526,6 +528,17 @@ function nearest(now, list, [dx, dy]) {
   }
   return best;
 }
+// Fields stay read-only while the remote walks past them, so the TV keyboard opens on OK, not on focus.
+document.addEventListener('focusout', e => { if (e.target.tagName === 'INPUT') e.target.readOnly = true; }, true);
+document.addEventListener('keydown', e => {
+  const i = document.activeElement;
+  if (e.key !== 'Enter' || e.repeat || i.tagName !== 'INPUT' || !i.readOnly) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  i.blur(); // focusing an editable field again is what brings the keyboard up
+  i.readOnly = false;
+  i.focus();
+}, true);
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter') {
     if (!e.repeat) return;
@@ -536,7 +549,7 @@ document.addEventListener('keydown', e => {
   const dir = DIRS[e.key];
   if (!dir) return;
   const now = document.activeElement, nav = $('nav'), content = $('#content');
-  if (now.tagName === 'INPUT' && dir[0]) return; // left/right move the caret
+  if (now.tagName === 'INPUT' && !now.readOnly && dir[0]) return; // left/right move the caret while typing
   e.preventDefault();
   if (now.onKey && now.onKey(dir)) return;
   if (nav.contains(now)) return go(dir[0] > 0 ? focusables(content)[0] : nearest(now, focusables(nav), dir));

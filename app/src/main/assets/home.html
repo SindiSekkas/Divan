@@ -6,6 +6,7 @@
 <title>divan</title>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;family=Manrope:wght@400;500;600;700&amp;family=Unbounded:wght@400;500;600&amp;display=swap" rel="stylesheet">
 <style>
+input:read-only{caret-color:transparent} /* walked past, not being typed into */
 :root{--acc:#D7FF3F}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#0D0E10;color:#F2F2EE;font-family:Manrope,system-ui,sans-serif;overflow:hidden}
@@ -266,7 +267,7 @@ body.popped #go>:not(.top){opacity:.35}
     <h1>Куда пойдём?</h1>
     <form class="search" id="searchForm" data-box autocomplete="off">
       <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#8C919A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-      <input id="q" type="text" inputmode="url" enterkeyhint="go" autocapitalize="off" spellcheck="false" placeholder="Отправьте ссылку с телефона или начните печатать" aria-label="Адрес или поиск">
+      <input id="q" readonly type="text" inputmode="url" enterkeyhint="go" autocapitalize="off" spellcheck="false" placeholder="Отправьте ссылку с телефона или начните печатать" aria-label="Адрес или поиск">
       <span class="remote"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>Пульт: <span class="url"></span></span>
     </form>
   </section>
@@ -465,7 +466,7 @@ body.popped #go>:not(.top){opacity:.35}
 <section class="pop" id="pop-dns" aria-label="DNS для браузера" style="gap:22px" hidden>
   <div class="ph"><h2 class="pt">DNS для браузера</h2><p>Только внутри divan — телевизор и роутер не меняются.</p></div>
   <div class="radios" id="dnsList" role="radiogroup" aria-label="Сервер"></div>
-  <form id="dnsForm" autocomplete="off"><input id="dnsUrl" class="field" type="text" inputmode="url" enterkeyhint="done" autocapitalize="off" spellcheck="false" placeholder="https://dns.example.com/dns-query или 1.1.1.1" aria-label="Свой DNS-сервер"></form>
+  <form id="dnsForm" autocomplete="off"><input id="dnsUrl" readonly class="field" type="text" inputmode="url" enterkeyhint="done" autocapitalize="off" spellcheck="false" placeholder="https://dns.example.com/dns-query или 1.1.1.1" aria-label="Свой DNS-сервер"></form>
   <div class="status" id="dnsStatus" role="status"></div>
   <button type="button" class="wbtn" id="toNet">Прокси, VPN и все настройки<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
   <span class="hint">OK — выбрать · Назад — закрыть</span>
@@ -474,7 +475,7 @@ body.popped #go>:not(.top){opacity:.35}
 <section class="pop" id="pop-add" aria-label="Добавить сайт" hidden>
   <div class="ph"><h2 class="pt">Добавить сайт</h2></div>
   <form id="addForm" autocomplete="off">
-    <input id="addUrl" class="field" type="text" inputmode="url" enterkeyhint="done" autocapitalize="off" spellcheck="false" placeholder="Адрес сайта, например megogo.net" aria-label="Адрес сайта">
+    <input id="addUrl" readonly class="field" type="text" inputmode="url" enterkeyhint="done" autocapitalize="off" spellcheck="false" placeholder="Адрес сайта, например megogo.net" aria-label="Адрес сайта">
     <button class="pri">Добавить</button>
   </form>
   <span class="hint">или ★ на телефоне</span>
@@ -820,12 +821,23 @@ function nearest(now, list, [dx, dy]) {
   }
   return best;
 }
+// Fields stay read-only while the remote walks past them, so the TV keyboard opens on OK, not on focus.
+document.addEventListener('focusout', e => { if (e.target.tagName === 'INPUT') e.target.readOnly = true; }, true);
+document.addEventListener('keydown', e => {
+  const i = document.activeElement;
+  if (e.key !== 'Enter' || e.repeat || i.tagName !== 'INPUT' || !i.readOnly) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  i.blur(); // focusing an editable field again is what brings the keyboard up
+  i.readOnly = false;
+  i.focus();
+}, true);
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.repeat) return e.preventDefault(); // a held OK must not click again and again
   const dir = DIRS[e.key];
   if (!dir) return;
   const now = document.activeElement;
-  if (now.tagName === 'INPUT' && dir[0]) return; // left/right move the caret
+  if (now.tagName === 'INPUT' && !now.readOnly && dir[0]) return; // left/right move the caret while typing
   e.preventDefault();
   if (now.onKey && now.onKey(dir)) return;
   const list = [...scope().querySelectorAll('button, input')].filter(b => b.offsetParent);
