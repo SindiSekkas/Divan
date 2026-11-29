@@ -89,6 +89,7 @@ function setState(s) {
   chips.replaceChildren(chip(s.phones > 1 ? 'Телефонов: ' + s.phones : 'Телефон подключён', true));
   if (s.dns) chips.appendChild(chip('DNS · ' + s.dns));
   if (s.vpn) chips.appendChild(chip('VPN', true));
+  if (s.proxy) chips.appendChild(chip('Прокси', true));
   if (s.phones > 0 && !document.activeElement.closest('a')) document.querySelector('.go a').focus();
 }
 // Arrow keys jump between the tiles: pick the nearest one in that direction.

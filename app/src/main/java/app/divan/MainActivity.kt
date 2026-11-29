@@ -126,7 +126,7 @@ class MainActivity : Activity() {
             .apply { topMargin = dp(20f) })
         setContentView(root)
         setupWeb()
-        applyDns(prefs.getString("dns", "sys")!!, prefs.getString("dnsUrl", null))
+        applyNet()
         Vpn.listen { on, text -> main.post { vpnChanged(on, text) } }
 
         server = RemoteServer.start(assets, pairing, Build.MODEL.replace('_', ' '),
@@ -242,6 +242,7 @@ class MainActivity : Activity() {
                 }
             }
             "dns" -> setDns(m.optString("id"), m.optString("url"))
+            "proxy" -> setProxy(m.optBoolean("on"), m.optString("url"))
             "vpnconf" -> saveVpn(m)
             "vpn" -> if (m.optBoolean("on")) startVpn() else Vpn.stop(this)
         }
@@ -420,12 +421,15 @@ class MainActivity : Activity() {
 
     // --- DNS and VPN ------------------------------------------------------------------------------------------
 
-    private fun applyDns(id: String, url: String?) {
-        val doh = if (id == "sys") null else PRESETS[id]?.url ?: url
+    /** Points the WebView at the local proxy whenever that has a job: own DNS and/or an outside proxy. */
+    private fun applyNet() {
+        val id = prefs.getString("dns", "sys")!!
+        val doh = if (id == "sys") null else PRESETS[id]?.url ?: prefs.getString("dnsUrl", null)
         resolver.use(doh, PRESETS[id]?.bootstrap.orEmpty())
+        proxy.upstream = if (prefs.getBoolean("proxyOn", false)) Upstream.parse(prefs.getString("proxy", "")!!) else null
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) return
         val run = Executor { it.run() }
-        if (doh != null) {
+        if (doh != null || proxy.upstream != null) {
             ProxyController.getInstance().setProxyOverride(
                 ProxyConfig.Builder().addProxyRule("127.0.0.1:${proxy.port}").build(), run
             ) {}
@@ -449,11 +453,40 @@ class MainActivity : Activity() {
             main.post {
                 if (r.isSuccess) {
                     prefs.edit().putString("dns", id).putString("dnsUrl", url).apply()
-                    applyDns(id, url)
+                    applyNet()
                     reply("dnsres", true, "Работает · ответ за $ms мс")
                     showToast("DNS: ${dnsName()}")
                 } else {
                     reply("dnsres", false, "Сервер не ответил: ${r.exceptionOrNull()?.message ?: "ошибка"}")
+                }
+                pushState()
+            }
+        }
+    }
+
+    /** Checks the proxy first (opens a tunnel to example.com:443 through it) and only switches when that works. */
+    private fun setProxy(on: Boolean, input: String) {
+        if (!on) {
+            prefs.edit().putBoolean("proxyOn", false).apply()
+            applyNet()
+            reply("proxyres", true, "Прокси выключен")
+            showToast("Прокси выключен")
+            return pushState()
+        }
+        val raw = input.ifBlank { prefs.getString("proxy", "")!! }
+        val up = Upstream.parse(raw) ?: return reply("proxyres", false, "Нужен адрес вида socks5://логин:пароль@host:1080")
+        thread {
+            val t0 = SystemClock.elapsedRealtime()
+            val r = runCatching { up.open("example.com", 443).close() }
+            val ms = SystemClock.elapsedRealtime() - t0
+            main.post {
+                if (r.isSuccess) {
+                    prefs.edit().putString("proxy", raw).putBoolean("proxyOn", true).apply()
+                    applyNet()
+                    reply("proxyres", true, "Работает · соединение за $ms мс")
+                    showToast("Прокси включён")
+                } else {
+                    reply("proxyres", false, "Не работает: ${r.exceptionOrNull()?.message ?: "прокси оборвал соединение"}")
                 }
                 pushState()
             }
@@ -515,6 +548,8 @@ class MainActivity : Activity() {
             .put("dns", JSONObject().put("id", prefs.getString("dns", "sys")).put("url", prefs.getString("dnsUrl", "")).put("name", dnsName()))
             .put("vpn", JSONObject().put("has", prefs.contains("ovpn")).put("name", prefs.getString("ovpnName", ""))
                 .put("user", prefs.getString("ovpnUser", "")).put("on", vpnOn).put("text", vpnText))
+            .put("proxy", JSONObject().put("on", proxy.upstream != null)
+                .put("label", Upstream.parse(prefs.getString("proxy", "")!!)?.label ?: ""))
         server?.broadcast(s.toString())
         if (onHome) renderHome()
     }
@@ -540,7 +575,7 @@ class MainActivity : Activity() {
 
     private fun renderHome() {
         val s = JSONObject().put("phones", phones).put("dns", if (prefs.getString("dns", "sys") == "sys") "" else dnsName())
-            .put("vpn", vpnOn)
+            .put("vpn", vpnOn).put("proxy", proxy.upstream != null)
         web.evaluateJavascript("setState($s)", null)
     }
 

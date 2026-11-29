@@ -186,6 +186,14 @@ h3{margin:12px 0 0;font-size:13px;font-weight:600;color:#8C919A;text-transform:u
     <button id="dnsApply" class="btn" type="button">Применить на ТВ</button>
     <div id="dnsRes" class="res" role="status"></div>
 
+    <h3>Прокси · VPN без системного VPN</h3>
+    <p class="hint">Весь трафик браузера пойдёт через ваш SOCKS5 или HTTP-прокси, и адреса сайтов тоже определяет он. Никаких системных разрешений и значка ключа.</p>
+    <div class="vstat"><span class="led" id="proxyLed"></span><span id="proxyStatus">Не настроен</span></div>
+    <input id="proxyUrl" class="field" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="socks5://логин:пароль@host:1080" aria-label="Адрес прокси">
+    <button id="proxyOn" class="btn" type="button">Проверить и включить</button>
+    <button id="proxyOff" class="btn dim" type="button">Выключить прокси</button>
+    <div id="proxyRes" class="res" role="status"></div>
+
     <h3>VPN · OpenVPN</h3>
     <p class="hint">Через VPN пойдёт только браузер. При первом включении телевизор спросит разрешение — подтвердите пультом.</p>
     <div class="vstat"><span class="led" id="vpnLed"></span><span id="vpnStatus">Профиль не загружен</span></div>
@@ -251,6 +259,7 @@ function onMessage(m) {
   if (m.t === 'state') onState(m);
   if (m.t === 'dnsres') res($('#dnsRes'), m.ok, m.text);
   if (m.t === 'vpnres') res($('#vpnRes'), m.ok, m.text);
+  if (m.t === 'proxyres') res($('#proxyRes'), m.ok, m.text);
 }
 
 // --- video ---
@@ -300,6 +309,12 @@ function onState(m) {
   $('#vpnToggle').textContent = v.on ? 'Выключить VPN' : 'Включить VPN';
   $('#vpnToggle').disabled = !v.has;
   if (v.user && !$('#vpnUser').value) $('#vpnUser').value = v.user;
+  const p = m.proxy;
+  $('#proxyStatus').textContent = p.label ? `${p.label} · ${p.on ? 'включён' : 'выключен'}` : 'Не настроен';
+  $('#proxyLed').style.background = p.on ? '#D7FF3F' : '#5E636B';
+  $('#proxyOn').textContent = p.label && !$('#proxyUrl').value ? 'Включить снова' : 'Проверить и включить';
+  $('#proxyOff').classList.toggle('hidden', !p.on);
+  if (p.on && !$('#dnsRes').textContent) res($('#dnsRes'), true, 'Пока включён прокси, адреса сайтов определяет он');
 }
 $$('input[name=dns]').forEach(r => r.onchange = () => $('#dnsCustom').classList.toggle('hidden', r.value !== 'custom' || !r.checked));
 $('#dnsApply').onclick = () => {
@@ -319,6 +334,12 @@ $('#vpnSave').onclick = () => {
   send({ t: 'vpnconf', name: vpnFile.name, text: vpnFile.text, user: $('#vpnUser').value.trim(), pass: $('#vpnPass').value });
 };
 $('#vpnToggle').onclick = () => send({ t: 'vpn', on: !state?.vpn.on });
+$('#proxyOn').onclick = () => {
+  $('#proxyRes').textContent = 'Проверяем прокси…'; $('#proxyRes').className = 'res';
+  send({ t: 'proxy', on: true, url: $('#proxyUrl').value.trim() }); // empty = the one saved on the TV
+  $('#proxyUrl').value = '';
+};
+$('#proxyOff').onclick = () => send({ t: 'proxy', on: false });
 $('#gear').onclick = () => show('settings');
 $('#closeSettings').onclick = () => show('app');
 

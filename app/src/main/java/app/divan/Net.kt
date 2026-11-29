@@ -4,12 +4,15 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.dnsoverhttps.DnsOverHttps
 import java.io.BufferedInputStream
+import java.io.DataInputStream
 import java.io.InputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URI
+import java.net.URLDecoder
+import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
@@ -62,11 +65,93 @@ class Resolver {
     }
 }
 
+/** An outside SOCKS5 or HTTP proxy all of divan's page traffic goes through (the "VPN without a VPN"). */
+data class Upstream(val socks: Boolean, val host: String, val port: Int, val user: String, val pass: String) {
+    /** What we show on the phone: no password. */
+    val label get() = "${if (socks) "socks5" else "http"}://${if (user.isNotEmpty()) "$user@" else ""}$host:$port"
+
+    /** A TCP tunnel to host:port through this proxy. The proxy resolves the name, so DNS doesn't leak around it. */
+    fun open(host: String, port: Int): Socket {
+        val s = Socket()
+        try {
+            s.connect(InetSocketAddress(this.host, this.port), 10_000)
+            s.tcpNoDelay = true
+            s.soTimeout = 15_000
+            if (socks) socks5(s, host, port) else connect(s, host, port)
+            s.soTimeout = 0
+            return s
+        } catch (e: Exception) {
+            runCatching { s.close() }
+            throw e
+        }
+    }
+
+    private fun socks5(s: Socket, host: String, port: Int) {
+        val o = s.getOutputStream()
+        val i = DataInputStream(s.getInputStream()) // unbuffered: nothing past the handshake gets swallowed
+        o.write(if (user.isNotEmpty()) byteArrayOf(5, 2, 0, 2) else byteArrayOf(5, 1, 0))
+        check(i.readUnsignedByte() == 5) { "это не SOCKS5-прокси" }
+        when (i.readUnsignedByte()) {
+            0 -> {}
+            2 -> {
+                val u = user.toByteArray()
+                val p = pass.toByteArray()
+                o.write(byteArrayOf(1, u.size.toByte()) + u + byteArrayOf(p.size.toByte()) + p)
+                i.readUnsignedByte()
+                check(i.readUnsignedByte() == 0) { "прокси не принял логин или пароль" }
+            }
+            else -> error("прокси требует логин и пароль")
+        }
+        val h = host.toByteArray()
+        o.write(byteArrayOf(5, 1, 0, 3, h.size.toByte()) + h + byteArrayOf((port shr 8).toByte(), port.toByte()))
+        check(i.readUnsignedByte() == 5) { "непонятный ответ прокси" }
+        val rep = i.readUnsignedByte()
+        i.readUnsignedByte()
+        val addr = when (i.readUnsignedByte()) { 1 -> 4; 4 -> 16; 3 -> i.readUnsignedByte(); else -> error("непонятный ответ прокси") }
+        i.readFully(ByteArray(addr + 2))
+        check(rep == 0) { "прокси не смог соединиться с $host (код $rep)" }
+    }
+
+    private fun connect(s: Socket, host: String, port: Int) {
+        val target = if (':' in host) "[$host]:$port" else "$host:$port"
+        s.getOutputStream().write("CONNECT $target HTTP/1.1\r\nHost: $target\r\n${authHeader()}\r\n".toByteArray())
+        val head = readHead(s.getInputStream()) ?: error("прокси закрыл соединение")
+        val status = head.lineSequence().first()
+        when (status.split(' ').getOrNull(1)) {
+            "200" -> {}
+            "407" -> error("прокси не принял логин или пароль")
+            else -> error("прокси ответил: $status")
+        }
+    }
+
+    fun authHeader() =
+        if (user.isEmpty()) "" else "Proxy-Authorization: Basic ${Base64.getEncoder().encodeToString("$user:$pass".toByteArray())}\r\n"
+
+    companion object {
+        /** "socks5://user:pass@host:1080", "http://host:3128", or just "host:1080" (SOCKS5). */
+        fun parse(input: String): Upstream? {
+            val s = input.trim().let { if ("://" in it) it else "socks5://$it" }
+            val u = runCatching { URI(s) }.getOrNull() ?: return null
+            val socks = when (u.scheme?.lowercase()) {
+                "socks5", "socks5h", "socks" -> true
+                "http" -> false
+                else -> return null
+            }
+            val host = u.host?.removePrefix("[")?.removeSuffix("]") ?: return null
+            val port = if (u.port > 0) u.port else if (socks) 1080 else 8080
+            val info = u.rawUserInfo?.split(":", limit = 2)?.map { URLDecoder.decode(it, "UTF-8") }
+            return Upstream(socks, host, port, info?.getOrNull(0).orEmpty(), info?.getOrNull(1).orEmpty())
+        }
+    }
+}
+
 /**
- * HTTP proxy on 127.0.0.1 that the WebView is pointed at, so every name it visits goes through [resolve].
+ * HTTP proxy on 127.0.0.1 that the WebView is pointed at. Every connection then goes either through [upstream]
+ * (when set — and never around it), or straight out with names resolved by [resolve] (own DNS).
  * HTTPS goes through CONNECT tunnels untouched; plain HTTP is forwarded one request per connection.
  */
 class LocalProxy(private val resolve: (String) -> List<InetAddress>) {
+    @Volatile var upstream: Upstream? = null
     private val server = ServerSocket(0, 64, InetAddress.getByName("127.0.0.1"))
     private val pool = Executors.newCachedThreadPool()
     val port: Int get() = server.localPort
@@ -88,25 +173,36 @@ class LocalProxy(private val resolve: (String) -> List<InetAddress>) {
         val out = client.getOutputStream()
         if (method == "CONNECT") {
             val (host, port) = hostPort(target)
-            val up = connect(host, port) ?: return out.write(BAD_GATEWAY)
+            val up = dial(host, port) ?: return out.write(BAD_GATEWAY)
             out.write("HTTP/1.1 200 Connection Established\r\n\r\n".toByteArray())
             out.flush()
-            pipe(client, inp, up)
-        } else {
-            val uri = runCatching { URI(target) }.getOrNull() ?: return out.write(BAD_GATEWAY)
-            val host = uri.host ?: return out.write(BAD_GATEWAY)
-            val up = connect(host, if (uri.port > 0) uri.port else 80) ?: return out.write(BAD_GATEWAY)
-            val path = (uri.rawPath?.ifEmpty { null } ?: "/") + (uri.rawQuery?.let { "?$it" } ?: "")
-            val headers = lines.drop(1).filter {
-                it.isNotEmpty() && !it.startsWith("Proxy-", true) && !it.startsWith("Connection:", true)
-            }
-            val req = "$method $path $version\r\n" + headers.joinToString("") { "$it\r\n" } + "Connection: close\r\n\r\n"
-            up.getOutputStream().write(req.toByteArray(Charsets.ISO_8859_1))
-            pipe(client, inp, up)
+            return pipe(client, inp, up)
         }
+        val uri = runCatching { URI(target) }.getOrNull() ?: return out.write(BAD_GATEWAY)
+        val host = uri.host ?: return out.write(BAD_GATEWAY)
+        val headers = lines.drop(1).filter {
+            it.isNotEmpty() && !it.startsWith("Proxy-", true) && !it.startsWith("Connection:", true)
+        }.joinToString("") { "$it\r\n" }
+        val u = upstream
+        val (up, req) = if (u != null && !u.socks) {
+            // an HTTP upstream takes the request as is (many refuse CONNECT to port 80)
+            val s = runCatching { Socket().apply { connect(InetSocketAddress(u.host, u.port), 10_000) } }.getOrNull()
+            s to "$method $target $version\r\n$headers${u.authHeader()}Connection: close\r\n\r\n"
+        } else {
+            val path = (uri.rawPath?.ifEmpty { null } ?: "/") + (uri.rawQuery?.let { "?$it" } ?: "")
+            dial(host, if (uri.port > 0) uri.port else 80) to "$method $path $version\r\n${headers}Connection: close\r\n\r\n"
+        }
+        if (up == null) return out.write(BAD_GATEWAY)
+        up.getOutputStream().write(req.toByteArray(Charsets.ISO_8859_1))
+        pipe(client, inp, up)
     }
 
-    private fun connect(host: String, port: Int): Socket? {
+    private fun dial(host: String, port: Int): Socket? {
+        val u = upstream ?: return direct(host, port)
+        return runCatching { u.open(host, port) }.getOrNull() // no fallback to direct: that would leak around the proxy
+    }
+
+    private fun direct(host: String, port: Int): Socket? {
         val addrs = runCatching { resolve(host) }.getOrNull().orEmpty().sortedBy { it.address.size } // IPv4 first
         for (a in addrs) {
             if (a.isAnyLocalAddress) continue // blocklist answers like 0.0.0.0
@@ -135,17 +231,6 @@ class LocalProxy(private val resolve: (String) -> List<InetAddress>) {
         back.join()
     }
 
-    private fun readHead(inp: InputStream): String? {
-        val b = StringBuilder()
-        while (b.length < 65_536) {
-            val c = inp.read()
-            if (c < 0) return null
-            b.append(c.toChar())
-            if (b.endsWith("\r\n\r\n")) return b.substring(0, b.length - 4)
-        }
-        return null
-    }
-
     private fun hostPort(target: String): Pair<String, Int> {
         val i = target.lastIndexOf(':')
         val host = target.substring(0, i).removePrefix("[").removeSuffix("]")
@@ -155,4 +240,16 @@ class LocalProxy(private val resolve: (String) -> List<InetAddress>) {
     private companion object {
         val BAD_GATEWAY = "HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray()
     }
+}
+
+/** Reads an HTTP head byte by byte (so nothing after it is consumed), without the final blank line. */
+fun readHead(inp: InputStream): String? {
+    val b = StringBuilder()
+    while (b.length < 65_536) {
+        val c = inp.read()
+        if (c < 0) return null
+        b.append(c.toChar())
+        if (b.endsWith("\r\n\r\n")) return b.substring(0, b.length - 4)
+    }
+    return null
 }
