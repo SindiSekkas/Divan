@@ -28,7 +28,7 @@ header small span:last-child{white-space:nowrap;overflow:hidden;text-overflow:el
 form{display:flex;gap:8px;margin:0}
 .field{flex:1;min-width:0;height:52px;border:0;border-radius:26px;background:#17191C;padding:0 18px;outline:none;-webkit-user-select:text;user-select:text}
 .field:focus{box-shadow:0 0 0 2px #D7FF3F}
-#url,#kb,#dnsCustom,#code{font-family:'JetBrains Mono',monospace;font-size:15px}
+#url,#kb,#dnsCustom{font-family:'JetBrains Mono',monospace;font-size:15px}
 .btn{height:52px;padding:0 20px;border:0;border-radius:26px;background:#D7FF3F;color:#0D0E10;font-weight:700}
 .btn.dim{background:#202328;color:#F2F2EE}
 .kbhint #kb{box-shadow:0 0 0 2px #D7FF3F}
@@ -69,7 +69,11 @@ nav button{height:64px;border:0;border-radius:20px;background:#17191C;display:fl
 #pair{justify-content:center;gap:20px}
 .word{font:500 34px Unbounded,sans-serif;letter-spacing:-.02em}
 .word b{color:#D7FF3F;font-weight:500}
-#code{height:64px;text-align:center;font:500 32px Unbounded,sans-serif;letter-spacing:.4em;border-radius:20px}
+.codebox{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.codebox span{height:76px;border-radius:20px;background:#17191C;display:grid;place-items:center;font:500 34px Unbounded,sans-serif}
+.codebox span.on{box-shadow:0 0 0 2px #D7FF3F}
+/* the real input lies invisibly over the boxes: a tap opens the keyboard, but no caret or placeholder is drawn */
+#code{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;caret-color:transparent}
 .err{min-height:20px;color:#FF8A5C;font-size:14px}
 #settings .scroll{flex:1;overflow:auto;-webkit-user-select:text;user-select:text;display:flex;flex-direction:column;gap:10px;padding-bottom:24px}
 #settings .scroll>*{flex:none}
@@ -92,7 +96,10 @@ h3{margin:12px 0 0;font-size:13px;font-weight:600;color:#8C919A;text-transform:u
 <section id="pair" class="screen hidden">
   <div class="word">divan<b>.</b></div>
   <label for="code" style="color:#A3A7AE">Введите код с экрана телевизора</label>
-  <input id="code" class="field" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="••••">
+  <div class="codebox">
+    <input id="code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="4">
+    <span></span><span></span><span></span><span></span>
+  </div>
   <button id="pairBtn" class="btn" type="button">Подключить</button>
   <div id="err" class="err" role="alert"></div>
 </section>
@@ -243,7 +250,7 @@ function connect(code) {
     if (!opened) {
       // The socket never opened. If the page itself still loads, the TV is up and rejected the key or code.
       const up = await fetch('/', { cache: 'no-store' }).then(r => r.ok, () => false);
-      if (up && code) { $('#err').textContent = 'Неверный код'; return; }
+      if (up && code) { $('#err').textContent = 'Неверный код'; $('#code').value = ''; drawCode(); return; }
       if (up) { key = ''; localStorage.removeItem('divanKey'); show('pair'); return; }
       if (code) { $('#err').textContent = 'Телевизор не отвечает'; return; }
     }
@@ -345,6 +352,15 @@ $('#closeSettings').onclick = () => show('app');
 
 // --- pairing, links, keys ---
 $('#pairBtn').onclick = () => { $('#err').textContent = ''; connect($('#code').value.trim()); };
+function drawCode() {
+  const code = $('#code');
+  code.value = code.value.replace(/[^0-9]/g, '').slice(0, 4);
+  $$('.codebox span').forEach((box, i) => {
+    box.textContent = code.value[i] || '';
+    box.classList.toggle('on', document.activeElement === code && i === Math.min(code.value.length, 3));
+  });
+}
+for (const ev of ['input', 'focus', 'blur']) $('#code').addEventListener(ev, drawCode);
 $('#code').addEventListener('input', e => { if (e.target.value.length === 4) $('#pairBtn').click(); });
 $('#go').onsubmit = e => { e.preventDefault(); const u = $('#url').value.trim(); if (u) { send({ t: 'open', u }); $('#url').blur(); } };
 $$('[data-key]').forEach(b => b.onclick = () => { send({ t: 'key', k: b.dataset.key }); navigator.vibrate?.(8); });

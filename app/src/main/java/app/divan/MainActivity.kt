@@ -207,7 +207,11 @@ class MainActivity : Activity() {
                 fullscreenCb = null
             }
 
-            override fun onReceivedTitle(v: WebView, title: String?) = pushPage()
+            override fun onReceivedTitle(v: WebView, title: String?) {
+                // sites like YouTube set the real title after the page has loaded
+                v.url?.takeIf { it != HOME }?.let { remember(it, title) }
+                pushPage()
+            }
         }
         requestFocus()
     }
