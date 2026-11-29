@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>divan</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;family=Manrope:wght@400;500;600;700&amp;family=Unbounded:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0D0E10;color:#F2F2EE;font-family:Manrope,system-ui,sans-serif;overflow:hidden}
+main{height:1080px;padding:72px 112px;display:flex}
+.word,h1,.code span,.tiles i{font-family:Unbounded,sans-serif;font-weight:500}
+.word{font-size:40px;letter-spacing:-.02em}
+.word b{color:#D7FF3F;font-weight:500}
+h1{margin:0;font-size:96px;line-height:1.04;letter-spacing:-.035em}
+p{margin:0;font-size:30px;line-height:1.45;color:#A3A7AE;max-width:780px}
+.status{display:flex;align-items:center;gap:16px;font-size:24px;color:#A3A7AE}
+.dot{width:14px;height:14px;border-radius:7px;background:#D7FF3F}
+.addr{font-size:24px;color:#A3A7AE}
+.addr b{font-family:'JetBrains Mono',monospace;font-weight:400;color:#F2F2EE}
+.pair{gap:120px}
+.pair .left{flex:1;display:flex;flex-direction:column;justify-content:space-between}
+.card{width:720px;flex:none;border-radius:48px;background:#17191C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px}
+.qr{width:464px;height:464px;padding:32px;border-radius:32px;background:#F2F2EE}
+.code{display:flex;gap:16px}
+.code span{width:96px;height:112px;border-radius:20px;background:#202328;display:flex;align-items:center;justify-content:center;font-size:56px}
+.go{flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between}
+.tiles{margin-top:72px;display:grid;grid-template-columns:repeat(4,256px);gap:32px}
+.tiles a{height:176px;padding:24px;border-radius:24px;background:#17191C;color:#F2F2EE;text-decoration:none;display:flex;flex-direction:column;justify-content:space-between;font-size:24px;font-weight:600}
+.tiles a:hover{outline:4px solid #D7FF3F;outline-offset:6px}
+.tiles i{font-style:normal;font-size:48px;line-height:1}
+.tiles small{display:block;margin-top:4px;font-size:18px;font-weight:400;color:#8C919A}
+body.on .pair,body:not(.on) .go{display:none}
+</style>
+</head>
+<body>
+<main class="pair">
+  <section class="left">
+    <div class="word">divan<b>.</b></div>
+    <div style="display:flex;flex-direction:column;gap:40px">
+      <h1>Телефон —<br>это пульт</h1>
+      <p>Наведите камеру телефона на QR-код. Телефон должен быть в той же Wi‑Fi сети, что и телевизор.</p>
+    </div>
+    <div class="status"><span class="dot"></span>Ждём телефон…</div>
+  </section>
+  <section class="card">
+    <div class="qr"><svg viewBox="0 0 {{QRN}} {{QRN}}" width="400" height="400" shape-rendering="crispEdges" aria-label="QR-код пульта"><path d="{{QR}}" fill="#0D0E10"></path></svg></div>
+    <div class="addr">или откройте <b>{{URL}}</b> и введите код</div>
+    <div class="code">{{CODE_BOXES}}</div>
+  </section>
+</main>
+<main class="go">
+  <div class="top">
+    <div class="word">divan<b>.</b></div>
+    <div class="status"><span class="dot"></span>Телефон подключён</div>
+  </div>
+  <h1 style="margin-top:120px;font-size:76px;letter-spacing:-.03em">Куда пойдём?</h1>
+  <p style="margin-top:24px">Отправьте ссылку с телефона или выберите сайт.</p>
+  <nav class="tiles">
+    <a href="https://www.youtube.com"><i style="color:#FF8A5C">Y</i><span>YouTube<small>youtube.com</small></span></a>
+    <a href="https://www.kinopoisk.ru"><i style="color:#FFB347">К</i><span>Кинопоиск<small>kinopoisk.ru</small></span></a>
+    <a href="https://www.twitch.tv"><i style="color:#B9A3FF">T</i><span>Twitch<small>twitch.tv</small></span></a>
+    <a href="https://ru.wikipedia.org"><i>W</i><span>Википедия<small>wikipedia.org</small></span></a>
+  </nav>
+  <div class="addr" style="margin-top:auto">Ещё один телефон: <b>{{URL}}</b>, код {{CODE}}</div>
+</main>
+<script>function setPhones(n){document.body.classList.toggle('on',n>0)}</script>
+</body>
+</html>

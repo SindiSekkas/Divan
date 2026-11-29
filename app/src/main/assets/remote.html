@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0D0E10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="divan">
+<title>divan · пульт</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;family=Manrope:wght@400;500;600;700&amp;family=Unbounded:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0D0E10;color:#F2F2EE;font:16px/1.3 Manrope,system-ui,-apple-system,sans-serif;overscroll-behavior:none;overflow:hidden}
+button,input{font:inherit;color:inherit}
+.screen{height:100dvh;display:flex;flex-direction:column;gap:12px;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));-webkit-user-select:none;user-select:none}
+.hidden{display:none!important}
+header{display:flex;align-items:center;gap:12px;min-height:48px}
+.tv{width:44px;height:44px;flex:none;border-radius:14px;background:#17191C;display:grid;place-items:center}
+header b{display:block;font-size:17px}
+header small{display:flex;align-items:center;gap:6px;font-size:13px;color:#8C919A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.led{width:8px;height:8px;flex:none;border-radius:4px;background:#5E636B}
+.ok .led{background:#D7FF3F}
+form{display:flex;gap:8px}
+.field{flex:1;min-width:0;height:52px;border:0;border-radius:26px;background:#17191C;padding:0 18px;outline:none;-webkit-user-select:text;user-select:text}
+.field:focus{box-shadow:0 0 0 2px #D7FF3F}
+.btn{height:52px;padding:0 20px;border:0;border-radius:26px;background:#D7FF3F;color:#0D0E10;font-weight:700}
+#pad{flex:1;min-height:0;display:flex;border:1px solid #22252A;border-radius:28px;background:#141518 radial-gradient(#25282E 1.2px,transparent 1.3px) 0 0/22px 22px;overflow:hidden}
+#surface{flex:1;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:0 16px;text-align:center;color:#8C919A;font-size:14px;line-height:1.6}
+#surface b{color:#F2F2EE;font-size:18px;margin-top:8px}
+.ring{width:64px;height:64px;border-radius:32px;border:3px solid #D7FF3F;display:grid;place-items:center}
+.ring i{width:10px;height:10px;border-radius:5px;background:#D7FF3F}
+#strip{width:52px;flex:none;touch-action:none;margin:10px 10px 10px 0;border-radius:20px;background:#1B1D21;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 0;color:#8C919A;font-size:11px;font-weight:700;letter-spacing:.12em}
+#strip span{writing-mode:vertical-rl;transform:rotate(180deg)}
+#kbrow{display:none}
+.kb #kbrow{display:flex}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+nav button{height:64px;border:0;border-radius:20px;background:#17191C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600}
+.kb #kbBtn{background:#2A2D33}
+#pair{justify-content:center;align-items:stretch;gap:20px}
+.word{font-family:Unbounded,sans-serif;font-size:34px;font-weight:500;letter-spacing:-.02em}
+#code,#url,#kb{font-family:'JetBrains Mono',monospace;font-size:15px}
+#code{font-family:Unbounded,sans-serif}
+.word b{color:#D7FF3F}
+#code{height:64px;text-align:center;font-size:32px;letter-spacing:.4em;border-radius:20px}
+#err{min-height:20px;color:#FF8A5C;font-size:14px}
+</style>
+</head>
+<body>
+
+<section id="pair" class="screen hidden">
+  <div class="word">divan<b>.</b></div>
+  <label for="code" style="color:#A3A7AE">Введите код с экрана телевизора</label>
+  <input id="code" class="field" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="••••">
+  <button id="pairBtn" class="btn" type="button">Подключить</button>
+  <div id="err" role="alert"></div>
+</section>
+
+<section id="app" class="screen hidden">
+  <header>
+    <span class="tv"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="m17 2-5 5-5-5"/></svg></span>
+    <span style="min-width:0">
+      <b id="name">Телевизор</b>
+      <small><span class="led"></span><span id="page">Подключаемся…</span></small>
+    </span>
+  </header>
+
+  <form id="go">
+    <input id="url" class="field" type="text" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ссылка или поиск" aria-label="Ссылка или поиск">
+    <button class="btn" type="submit">Открыть</button>
+  </form>
+
+  <form id="kbrow" onsubmit="return false">
+    <input id="kb" class="field" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Текст для поля на телевизоре" placeholder="Печатайте — текст сразу на ТВ">
+  </form>
+
+  <div id="pad">
+    <div id="surface" aria-label="Тачпад">
+      <span class="ring"><i></i></span>
+      <b>Водите пальцем</b>
+      <span>Тап — клик<br>Два пальца — прокрутка</span>
+    </div>
+    <div id="strip" aria-label="Полоса прокрутки">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+      <span>СКРОЛЛ</span>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+  </div>
+
+  <nav>
+    <button type="button" data-key="back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Назад</button>
+    <button type="button" data-key="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>Домой</button>
+    <button type="button" id="kbBtn"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>Клавиатура</button>
+  </nav>
+</section>
+
+<script>
+const $ = s => document.querySelector(s);
+const Z = '​'; // sentinel in the keyboard field, so a backspace on "empty" still reaches the TV
+let ws = null, key = localStorage.divanKey || '';
+
+const hash = location.hash.match(/k=([\w-]+)/);
+if (hash) { key = hash[1]; localStorage.divanKey = key; history.replaceState(null, '', location.pathname); }
+
+function show(id) { $('#pair').classList.toggle('hidden', id !== 'pair'); $('#app').classList.toggle('hidden', id !== 'app'); }
+function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+function status(text, ok) { $('#page').textContent = text; document.body.classList.toggle('ok', ok); }
+
+function connect(code) {
+  const q = code ? 'code=' + code : 'k=' + encodeURIComponent(key);
+  const s = ws = new WebSocket(`ws://${location.host}/ws?${q}`);
+  let opened = false;
+  s.onopen = () => { opened = true; status('Подключено', true); show('app'); };
+  s.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.t === 'hello') { key = m.k; localStorage.divanKey = key; $('#name').textContent = m.name; }
+    if (m.t === 'page') status(m.title || m.url || 'Главный экран', true);
+  };
+  s.onclose = async () => {
+    if (ws !== s) return;
+    status('Нет связи с телевизором…', false);
+    if (!opened) {
+      // The socket never opened. If the page itself still loads, the TV is up and rejected the key or code.
+      const up = await fetch('/', { cache: 'no-store' }).then(r => r.ok, () => false);
+      if (up && code) { $('#err').textContent = 'Неверный код'; return; }
+      if (up) { key = ''; localStorage.removeItem('divanKey'); show('pair'); return; }
+      if (code) { $('#err').textContent = 'Телевизор не отвечает'; return; }
+    }
+    setTimeout(() => connect(), 1500);
+  };
+}
+
+$('#pairBtn').onclick = () => { $('#err').textContent = ''; connect($('#code').value.trim()); };
+$('#code').addEventListener('input', e => { if (e.target.value.length === 4) $('#pairBtn').click(); });
+
+$('#go').onsubmit = e => { e.preventDefault(); const u = $('#url').value.trim(); if (u) { send({ t: 'open', u }); $('#url').blur(); } };
+document.querySelectorAll('[data-key]').forEach(b => b.onclick = () => send({ t: 'key', k: b.dataset.key }));
+
+// --- touchpad: one finger moves, tap clicks, two fingers scroll ---
+const surface = $('#surface');
+let g = null;
+const mid = t => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
+surface.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.touches;
+  if (t.length === 1 && !g) g = { mode: 'move', x: t[0].clientX, y: t[0].clientY, moved: 0, at: Date.now() };
+  else if (t.length === 2 && g && g.mode === 'move') { const m = mid(t); g = { mode: 'scroll', x: m.x, y: m.y }; send({ t: 'drag', p: 0 }); }
+}, { passive: false });
+surface.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (!g) return;
+  const t = e.touches;
+  if (g.mode === 'move' && t.length === 1) {
+    const x = t[0].clientX, y = t[0].clientY, dx = x - g.x, dy = y - g.y;
+    g.x = x; g.y = y; g.moved += Math.abs(dx) + Math.abs(dy);
+    send({ t: 'move', x: dx, y: dy });
+  } else if (g.mode === 'scroll' && t.length >= 2) {
+    const m = mid(t);
+    send({ t: 'drag', p: 1, x: m.x - g.x, y: m.y - g.y });
+    g.x = m.x; g.y = m.y;
+  }
+}, { passive: false });
+const touchEnd = e => {
+  e.preventDefault();
+  if (!g) return;
+  if (g.mode === 'scroll') { send({ t: 'drag', p: 2 }); g.mode = 'done'; }
+  if (e.touches.length === 0) {
+    if (g.mode === 'move' && g.moved < 10 && Date.now() - g.at < 300) { send({ t: 'tap' }); navigator.vibrate?.(10); }
+    g = null;
+  }
+};
+surface.addEventListener('touchend', touchEnd, { passive: false });
+surface.addEventListener('touchcancel', touchEnd, { passive: false });
+
+// --- scroll strip for one thumb ---
+const strip = $('#strip');
+let sy = null;
+strip.addEventListener('touchstart', e => { e.preventDefault(); sy = e.touches[0].clientY; send({ t: 'drag', p: 0 }); }, { passive: false });
+strip.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (sy === null) return;
+  const y = e.touches[0].clientY;
+  send({ t: 'drag', p: 1, x: 0, y: (y - sy) * 2 });
+  sy = y;
+}, { passive: false });
+strip.addEventListener('touchend', e => { e.preventDefault(); sy = null; send({ t: 'drag', p: 2 }); }, { passive: false });
+
+// --- keyboard: whatever changes in the field is replayed on the TV as typed text and backspaces ---
+const kb = $('#kb');
+let prev = '';
+function resetKb() { kb.value = Z; prev = ''; }
+resetKb();
+kb.addEventListener('input', () => {
+  const v = kb.value;
+  if (v === '') { send({ t: 'key', k: 'del' }); resetKb(); return; }
+  const cur = v.split(Z).join('');
+  let i = 0;
+  while (i < prev.length && i < cur.length && prev[i] === cur[i]) i++;
+  for (let n = prev.length - i; n > 0; n--) send({ t: 'key', k: 'del' });
+  if (cur.length > i) send({ t: 'text', s: cur.slice(i) });
+  prev = cur;
+  if (!v.startsWith(Z)) kb.value = Z + cur;
+});
+kb.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send({ t: 'key', k: 'enter' }); resetKb(); } });
+$('#kbBtn').onclick = () => {
+  const on = document.body.classList.toggle('kb');
+  if (on) { resetKb(); kb.focus(); } else kb.blur();
+};
+
+document.addEventListener('visibilitychange', () => { if (!document.hidden && key && (!ws || ws.readyState > 1)) connect(); });
+
+if (key) { show('app'); connect(); } else show('pair');
+</script>
+</body>
+</html>
