@@ -1,26 +1,30 @@
 package app.divan
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.view.Gravity
+import android.graphics.drawable.LayerDrawable
 import android.view.View
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.webkit.WebView
-import android.widget.LinearLayout
+import android.widget.ImageView
 import android.widget.TextView
-import org.json.JSONObject
 
 const val ACCENT = 0xFFD7FF3F.toInt()
 const val INK = 0xFF0D0E10.toInt()
 const val PAPER = 0xFFF2F2EE.toInt()
 const val MUTED = 0xFF8C919A.toInt()
+const val TEXT2 = 0xFFA3A7AE.toInt()
+const val SURFACE = 0xFF141518.toInt()
+const val CARD = 0xFF17191C.toInt()
+const val RAISED = 0xFF202328.toInt()
+const val LINE = 0xFF2A2D33.toInt()
+const val GLASS = 0xEB0D0E10.toInt() // rgba(13,14,16,.92)
 private const val HALO = 0xCC0D0E10.toInt()
 
 fun Context.font(display: Boolean, weight: Int): Typeface =
@@ -29,7 +33,14 @@ fun Context.font(display: Boolean, weight: Int): Typeface =
 fun Context.label(sp: Float, weight: Int = 500, color: Int = PAPER, display: Boolean = false) = TextView(this).apply {
     textSize = sp
     setTextColor(color)
-    typeface = font(display, weight)
+    weight(weight, display)
+}
+
+/** Manrope and Unbounded are variable fonts: the weight has to be set on their axis, not just asked for. */
+fun TextView.weight(w: Int, display: Boolean = false) {
+    typeface = context.font(display, w)
+    fontVariationSettings = null // the same string again would be skipped and the new typeface left at its default
+    fontVariationSettings = "'wght' $w"
 }
 
 fun Context.dp(v: Float) = (v * resources.displayMetrics.density).toInt()
@@ -40,10 +51,29 @@ fun rounded(color: Int, radius: Float, stroke: Int = 0, strokeColor: Int = 0) = 
     if (stroke > 0) setStroke(stroke, strokeColor)
 }
 
-/** Text comes from the phone, so the TV's own on-screen keyboard never pops up over the page. */
+/** A shape of [fill] with room for a lime focus ring around it ([gap] dp away); the ring shows when [focused]. */
+fun Context.ringed(fill: Int, radius: Float, focused: Boolean, gap: Float = 3f): Drawable {
+    val g = dp(gap + 2f)
+    return LayerDrawable(arrayOf(
+        rounded(0, dp(radius + gap + 2f).toFloat(), dp(2f), if (focused) ACCENT else 0),
+        rounded(fill, dp(radius).toFloat()),
+    )).apply { setLayerInset(1, g, g, g, g) }
+}
+
+fun Context.icon(res: Int, color: Int = PAPER) = ImageView(this).apply {
+    setImageResource(res)
+    imageTintList = ColorStateList.valueOf(color)
+}
+
+/**
+ * Text normally comes from the phone, so the TV's own on-screen keyboard pops up only when [keyboard] allows it
+ * (the "Клавиатура телевизора" setting).
+ */
 class TvWebView(ctx: Context) : WebView(ctx) {
-    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? = null
-    override fun onCheckIsTextEditor() = false
+    var keyboard: () -> Boolean = { false }
+    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? =
+        if (keyboard()) super.onCreateInputConnection(outAttrs) else null
+    override fun onCheckIsTextEditor() = keyboard() && super.onCheckIsTextEditor()
 }
 
 /** The ring the phone moves around. Fades out after 4 s of rest. */
@@ -123,105 +153,6 @@ class LoadBar(ctx: Context) : View(ctx) {
     }
 
     override fun onDraw(c: Canvas) = c.drawRect(0f, 0f, width * f, height.toFloat(), paint)
-}
-
-/** "Open the video full screen?" card at the bottom of the screen. */
-class PromptView(ctx: Context) : LinearLayout(ctx) {
-    var shown = false
-        private set
-    private val autoHide = Runnable { hide() }
-
-    init {
-        orientation = HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        background = rounded(0xFF17191C.toInt(), ctx.dp(20f).toFloat(), ctx.dp(0.5f), 0xFF2A2D33.toInt())
-        setPadding(ctx.dp(16f), ctx.dp(14f), ctx.dp(28f), ctx.dp(14f))
-        addView(ctx.label(15f, 600, INK, display = true).apply {
-            text = "OK"
-            gravity = Gravity.CENTER
-            background = rounded(ACCENT, ctx.dp(14f).toFloat())
-        }, LayoutParams(ctx.dp(48f), ctx.dp(48f)))
-        addView(LinearLayout(ctx).apply {
-            orientation = VERTICAL
-            addView(ctx.label(16f, 700).apply { text = "Открыть видео во весь экран?" })
-            addView(ctx.label(11f, 500, MUTED).apply { text = "OK — да   ·   Назад — нет" })
-        }, LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = ctx.dp(16f) })
-        alpha = 0f
-    }
-
-    fun show() {
-        shown = true
-        animate().alpha(1f).setDuration(200)
-        removeCallbacks(autoHide)
-        postDelayed(autoHide, 8000)
-    }
-
-    fun hide() {
-        shown = false
-        removeCallbacks(autoHide)
-        animate().alpha(0f).setDuration(200)
-    }
-}
-
-/** Title, progress and time over a full-screen video; stays while paused, fades 3 s after a command otherwise. */
-class Hud(ctx: Context) : LinearLayout(ctx) {
-    private val title = ctx.label(18f, 500, display = true)
-    private val time = ctx.label(11f, 600, 0xFFC9CCD1.toInt())
-    private val bar = Bar(ctx)
-    private val fade = Runnable { animate().alpha(0f).setDuration(300) }
-
-    init {
-        orientation = VERTICAL
-        setPadding(ctx.dp(56f), ctx.dp(80f), ctx.dp(56f), ctx.dp(36f))
-        background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0, 0xEB0D0E10.toInt()))
-        addView(title)
-        addView(bar, LayoutParams(MATCH_PARENT, ctx.dp(4f)).apply { topMargin = ctx.dp(16f) })
-        addView(time, LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = ctx.dp(8f) })
-        alpha = 0f
-    }
-
-    fun flash(v: JSONObject?) {
-        update(v)
-        animate().cancel()
-        alpha = 1f
-        removeCallbacks(fade)
-        if (v?.optBoolean("playing") != false) postDelayed(fade, 3000)
-    }
-
-    fun update(v: JSONObject?) {
-        v ?: return
-        val t = v.optDouble("time", 0.0)
-        val dur = v.optDouble("dur", 0.0)
-        title.text = v.optString("title").ifBlank { android.net.Uri.parse(v.optString("src")).host ?: "" }
-        bar.f = if (dur > 0) (t / dur).toFloat() else 0f
-        time.text = buildString {
-            append(clock(t)).append(" / ").append(if (dur > 0) clock(dur) else "эфир")
-            if (!v.optBoolean("playing")) append("   ·   пауза")
-            val rate = v.optDouble("rate", 1.0)
-            if (rate != 1.0) append("   ·   ").append(rate.toString().removeSuffix(".0").replace('.', ',')).append("×")
-        }
-        if (!v.optBoolean("playing")) {
-            removeCallbacks(fade)
-            alpha = 1f
-        }
-    }
-
-    fun hide() {
-        removeCallbacks(fade)
-        animate().cancel()
-        alpha = 0f
-    }
-
-    private class Bar(ctx: Context) : View(ctx) {
-        var f = 0f
-            set(v) { field = v.coerceIn(0f, 1f); invalidate() }
-        private val track = Paint().apply { color = Color.argb(70, 255, 255, 255) }
-        private val played = Paint().apply { color = ACCENT }
-        override fun onDraw(c: Canvas) {
-            c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), track)
-            c.drawRect(0f, 0f, width * f, height.toFloat(), played)
-        }
-    }
 }
 
 fun clock(seconds: Double): String {

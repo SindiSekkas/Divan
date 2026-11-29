@@ -3,6 +3,8 @@ package app.divan
 import android.app.Activity
 import android.content.Intent
 import android.content.SharedPreferences
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.net.Uri
 import android.net.VpnService
@@ -11,7 +13,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.text.TextUtils
 import android.view.Gravity
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -20,9 +21,12 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
+import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -37,21 +41,32 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.net.Inet4Address
 import java.net.NetworkInterface
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executor
 import kotlin.concurrent.thread
 import kotlin.math.hypot
 
 private const val HOME = "https://divan.home/"
+private const val SETTINGS = "https://divan.settings/"
+private val TRUSTED = setOf("https://divan.home", "https://divan.settings")
+/** What divan's own pages may ask for. Any other page sending these is ignored. */
+private val PAGE_ASKS = setOf("open", "fav", "set", "dns", "proxy", "vpn", "revoke", "clear", "ui")
+private val SECTIONS = setOf("phones", "network", "home", "control", "about")
 private const val REQ_VPN = 7
 
-// ponytail: hand-tuned for a ~350 px phone pad driving a 960 dp wide TV; move to phone settings if they feel off.
+// ponytail: hand-tuned for a ~350 px phone pad driving a 960 dp wide TV; the "Скорость курсора" setting scales them.
 private const val CURSOR_GAIN = 2.2f
 private const val CURSOR_ACCEL = 0.12f
 private const val SCROLL_GAIN = 3f
 
 private const val OK = KeyEvent.KEYCODE_DPAD_CENTER
+private const val BACK = KeyEvent.KEYCODE_BACK
+private const val MENU = KeyEvent.KEYCODE_MENU
 private val OK_KEYS = setOf(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER)
 private val ARROWS = setOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT)
 private val MEDIA_KEYS = setOf(
@@ -60,26 +75,37 @@ private val MEDIA_KEYS = setOf(
 )
 private val PHONE_KEYS = mapOf(
     "up" to KeyEvent.KEYCODE_DPAD_UP, "down" to KeyEvent.KEYCODE_DPAD_DOWN, "left" to KeyEvent.KEYCODE_DPAD_LEFT,
-    "right" to KeyEvent.KEYCODE_DPAD_RIGHT, "ok" to OK, "back" to KeyEvent.KEYCODE_BACK,
+    "right" to KeyEvent.KEYCODE_DPAD_RIGHT, "ok" to OK, "back" to BACK, "menu" to MENU,
 )
+
+private fun isDivan(url: String?) = url != null && (url == HOME || url.startsWith(SETTINGS))
+/** Back/forward entries of divan's own pages show their data: URL, not the base URL they were loaded with. */
+private fun ownEntry(url: String?) = url == null || url.startsWith("data:") || isDivan(url)
 
 class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
-    private lateinit var prefs: SharedPreferences
+    private lateinit var store: Store
+    private val prefs: SharedPreferences get() = store.prefs
     private lateinit var root: FrameLayout
     private lateinit var web: TvWebView
     private lateinit var cursor: CursorView
     private lateinit var toast: TextView
-    private lateinit var prompt: PromptView
-    private lateinit var hud: Hud
     private lateinit var loadBar: LoadBar
+    private lateinit var urlPill: UrlPill
+    private lateinit var rail: ScrollRail
+    private lateinit var hint: HintPill
+    private lateinit var card: VideoCard
+    private lateinit var mediaToast: View
+    private lateinit var player: Player
+    private lateinit var menu: PageMenu
     private var loadSent = -1
     private var opening = false // the phone asked to open a page and the "Открываю…" toast is up
     private lateinit var pairing: Pairing
     private var server: RemoteServer? = null
     private val resolver = Resolver()
     private val proxy = LocalProxy(resolver::lookup)
-    private var phones = 0
+    private var phoneNames = emptyList<String>()
+    private val phones get() = phoneNames.size
 
     // the page's own fullscreen button
     private var fullscreen: View? = null
@@ -89,47 +115,86 @@ class MainActivity : Activity() {
     private var video: JSONObject? = null
     private var videoFrame: JavaScriptReplyProxy? = null
     private var inputFrame: JavaScriptReplyProxy? = null
+    private var topFrame: JavaScriptReplyProxy? = null
     private var videoFull = false
     private var promptedFor = ""
+    private var editable = false
+    private var failed = false // the page didn't load: don't keep it in "Продолжить"
 
     private var vpnOn = false
     private var vpnText = "Выключен"
+    private var dnsStatus: JSONObject? = null
+    private var proxyStatus: JSONObject? = null
 
     private var dragging = false
     private var dragDown = 0L
     private var dragX = 0f
     private var dragY = 0f
     private var lastPage = ""
+    private var loads = 0 // page loads since start, for the first-visit hints
+    private var section: String? = null // settings section asked for, handed to settings.html with its first state
+    private var tutorial = false // home.html shows its tutorial when its first state says so
+    private var settingsFromHome = false
+    private var lastThumb: JSONObject? = null
+    private var qrCache: Pair<String, JSONObject>? = null
+    private var okDown = false
+    private val version by lazy { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() }
     private val scale get() = resources.displayMetrics.density / 2f // tuned at xhdpi (1080p TV)
     private val releaseScreen = Runnable { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     private val hideToast = Runnable { toast.animate().alpha(0f).setDuration(300) }
+    private val longOk = Runnable { okDown = false; openMenu() }
+    private val capture = Runnable { captureThumb() }
+    private val hideKeyboard = Runnable {
+        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(web.windowToken, 0)
+    }
+    private val tick = object : Runnable {
+        override fun run() {
+            if (onDivan) setState()
+            main.postDelayed(this, 60_000 - System.currentTimeMillis() % 60_000)
+        }
+    }
     private val onHome get() = web.url == HOME
+    private val onSettings get() = web.url?.startsWith(SETTINGS) == true
+    private val onDivan get() = isDivan(web.url)
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        prefs = getSharedPreferences("divan", MODE_PRIVATE)
+        store = Store(this)
         val key = prefs.getString("key", null) ?: Pairing.newKey().also { prefs.edit().putString("key", it).apply() }
         pairing = Pairing(key, Pairing.newCode())
 
         root = FrameLayout(this)
-        web = TvWebView(this)
+        web = TvWebView(this).apply { keyboard = ::tvKeyboard }
         cursor = CursorView(this)
-        prompt = PromptView(this)
-        hud = Hud(this)
         toast = label(13f, 600).apply {
             setPadding(dp(16f), dp(9f), dp(16f), dp(9f))
             background = rounded(0xE60D0E10.toInt(), dp(20f).toFloat())
             alpha = 0f
         }
-        root.addView(web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         loadBar = LoadBar(this)
-        root.addView(loadBar, FrameLayout.LayoutParams(MATCH_PARENT, dp(3f), Gravity.TOP))
-        root.addView(hud, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
-        root.addView(prompt, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-            .apply { bottomMargin = dp(24f) })
+        urlPill = UrlPill(this)
+        rail = ScrollRail(this)
+        hint = HintPill(this)
+        mediaToast = chip(R.drawable.ic_phone, "Пульт на телефоне переключился в режим медиа", CARD, true).apply { alpha = 0f }
+        card = VideoCard(this) { full ->
+            spot(false)
+            mediaToast.animate().alpha(0f).setDuration(250)
+            if (full) enterFull()
+        }
+        player = Player(this, ::playerAct)
+        menu = PageMenu(this, ::menuAct)
+        fun at(g: Int, w: Int = WRAP_CONTENT, h: Int = WRAP_CONTENT) = FrameLayout.LayoutParams(w, h, g)
+        root.addView(web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        root.addView(loadBar, at(Gravity.TOP, MATCH_PARENT, dp(3f)))
+        root.addView(urlPill, at(Gravity.TOP or Gravity.CENTER_HORIZONTAL, h = dp(40f)).apply { topMargin = dp(16f) })
+        root.addView(rail, at(Gravity.TOP or Gravity.END, dp(80f), dp(380f)).apply { topMargin = dp(80f); rightMargin = dp(14f) })
+        root.addView(hint, at(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, h = dp(40f)).apply { bottomMargin = dp(24f) })
+        root.addView(card, at(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, dp(520f), dp(84f)).apply { bottomMargin = dp(20f) })
+        root.addView(mediaToast, at(Gravity.TOP or Gravity.END, h = dp(32f)).apply { topMargin = dp(20f); rightMargin = dp(24f) })
+        root.addView(player, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        root.addView(menu, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(cursor, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        root.addView(toast, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL)
-            .apply { topMargin = dp(20f) })
+        root.addView(toast, at(Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(20f) })
         setContentView(root)
         setupWeb()
         applyNet()
@@ -137,8 +202,10 @@ class MainActivity : Activity() {
 
         server = RemoteServer.start(assets, pairing, Build.MODEL.replace('_', ' '),
             handler = { m -> main.post { handle(m) } },
-            phonesChanged = { n -> main.post { phonesChanged(n) } })
-        goHome()
+            phonesChanged = { names -> main.post { phonesChanged(names) } })
+        val last = store.lastPage().takeIf { store.str("startup") == "last" }
+        if (last != null) web.loadUrl(last) else goHome()
+        tick.run()
     }
 
     override fun onResume() {
@@ -147,11 +214,13 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        store.save(force = true)
         web.onPause()
         super.onPause()
     }
 
     override fun onDestroy() {
+        main.removeCallbacksAndMessages(null)
         server?.stop()
         web.destroy()
         super.onDestroy()
@@ -163,6 +232,7 @@ class MainActivity : Activity() {
         settings.mediaPlaybackRequiresUserGesture = false
         settings.useWideViewPort = true
         settings.loadWithOverviewMode = true
+        settings.javaScriptCanOpenWindowsAutomatically = !store.on("popups")
         // Desktop UA: phone layouts look silly on a TV, and the "wv" token makes some sites refuse service.
         settings.userAgentString = settings.userAgentString
             .replace(Regex("\\([^)]*Android[^)]*\\)"), "(X11; Linux x86_64)")
@@ -171,13 +241,13 @@ class MainActivity : Activity() {
         setBackgroundColor(Color.parseColor("#0D0E10"))
 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-            WebViewCompat.addWebMessageListener(this, "divan", setOf("*")) { _, msg, _, _, frame ->
-                msg.data?.let { runCatching { onPageMessage(JSONObject(it), frame) } }
+            WebViewCompat.addWebMessageListener(this, "divan", setOf("*")) { _, msg, origin, isMain, frame ->
+                msg.data?.let { runCatching { onPageMessage(JSONObject(it), frame, origin.toString(), isMain) } }
             }
         }
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             val token = Pairing.newKey()
-            val js = assets.open("inject.js").bufferedReader().use { it.readText() }.replace("%TOKEN%", token)
+            val js = asset("inject.js").replace("%TOKEN%", token)
             WebViewCompat.addDocumentStartJavaScript(this, js, setOf("*"))
         }
 
@@ -186,17 +256,22 @@ class MainActivity : Activity() {
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) =
                 r.url.scheme !in setOf("http", "https", "about")
 
-            override fun onPageStarted(v: WebView, url: String, favicon: android.graphics.Bitmap?) {
-                if (videoFull) hud.hide()
-                video = null; videoFrame = null; inputFrame = null; videoFull = false; promptedFor = ""
-                prompt.hide()
+            override fun onPageStarted(v: WebView, url: String, favicon: Bitmap?) {
+                if (videoFull) player.close()
+                card.hide()
+                video = null; videoFrame = null; inputFrame = null; topFrame = null; videoFull = false; promptedFor = ""
+                editable = false
+                failed = false
+                urlPill.hide(); rail.hide(); hint.hide()
+                if (menu.shown && !menu.editing) menu.setUrl(url)
                 server?.broadcast("""{"t":"video","gone":true}""")
                 loadSent = -1
-                if (url != HOME) loadProgress(5)
+                if (!isDivan(url)) loadProgress(5)
             }
 
             override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) {
                 if (!r.isForMainFrame) return
+                failed = true
                 opening = false
                 loadBar.progress(100)
                 showToast("Не открылось: ${e.description}", 5000)
@@ -204,11 +279,17 @@ class MainActivity : Activity() {
             }
 
             override fun onPageFinished(v: WebView, url: String) {
-                if (url == HOME) renderHome() else remember(url, v.title)
+                if (isDivan(url)) setState(first = true) else {
+                    pageSeen(url, v.title)
+                    pageLoaded(url)
+                }
                 pushPage()
             }
 
-            override fun doUpdateVisitedHistory(v: WebView, url: String, isReload: Boolean) = pushPage()
+            override fun doUpdateVisitedHistory(v: WebView, url: String, isReload: Boolean) {
+                if (menu.shown && !menu.editing) menu.setUrl(url)
+                pushPage()
+            }
         }
         webChromeClient = object : WebChromeClient() {
             override fun onShowCustomView(view: View, cb: CustomViewCallback) {
@@ -225,42 +306,46 @@ class MainActivity : Activity() {
 
             override fun onReceivedTitle(v: WebView, title: String?) {
                 // sites like YouTube set the real title after the page has loaded
-                v.url?.takeIf { it != HOME }?.let { remember(it, title) }
+                v.url?.takeUnless(::isDivan)?.let { pageSeen(it, title) }
                 pushPage()
             }
 
             override fun onProgressChanged(v: WebView, p: Int) {
-                if (v.url != HOME) loadProgress(p)
+                if (!isDivan(v.url)) loadProgress(p)
             }
         }
         requestFocus()
     }
 
-    // --- phone messages -------------------------------------------------------------------------------------
+    private fun asset(name: String) = assets.open(name).bufferedReader().use { it.readText() }
+
+    // --- phone messages (and the trusted ones from divan's own pages) -----------------------------------------
 
     private fun handle(m: JSONObject) {
         keepScreenOn()
         val x = m.optDouble("x", 0.0).toFloat()
         val y = m.optDouble("y", 0.0).toFloat()
         when (m.optString("t")) {
-            "move" -> if (videoFull) hud.flash(video) else {
-                val g = (CURSOR_GAIN + hypot(x, y) * CURSOR_ACCEL) * scale
-                moveCursor(x * g, y * g)
+            "move" -> when {
+                menu.shown -> {}
+                videoFull -> player.flash()
+                else -> {
+                    val g = (CURSOR_GAIN + hypot(x, y) * CURSOR_ACCEL) * scale * cursorGain(store.int("cursorSpeed"))
+                    moveCursor(x * g, y * g)
+                }
             }
-            "tap" -> if (videoFull) media("toggle") else tap()
-            "drag" -> if (!videoFull) drag(m.optInt("p"), x, y)
-            "open" -> m.optString("u").takeIf { it.isNotBlank() }?.let {
-                val url = toUrl(it)
-                opening = true
-                showToast("Открываю ${host(url).ifEmpty { url }}…", 30_000)
-                server?.broadcast(JSONObject().put("t", "load").put("p", 0).put("host", host(url)).toString())
-                web.loadUrl(url)
+            "tap" -> when {
+                menu.shown -> press(OK, 0)
+                videoFull -> media("toggle")
+                else -> tap()
             }
-            "text" -> insertText(m.optString("s"))
+            "drag" -> if (!videoFull && !menu.shown) drag(m.optInt("p"), x, y)
+            "open" -> m.optString("u").takeIf { it.isNotBlank() }?.let(::open)
+            "text" -> if (menu.editing) menu.type(m.optString("s")) else insertText(m.optString("s"))
             "key" -> when (val k = m.optString("k")) {
-                "home" -> goHome()
-                "enter" -> key(KeyEvent.KEYCODE_ENTER)
-                "del" -> key(KeyEvent.KEYCODE_DEL)
+                "home" -> { closeMenu(); goHome() }
+                "enter" -> if (menu.editing) menuAct("go") else key(KeyEvent.KEYCODE_ENTER)
+                "del" -> if (menu.editing) menu.erase() else key(KeyEvent.KEYCODE_DEL)
                 else -> PHONE_KEYS[k]?.let { press(it, 0) }
             }
             "media" -> when (val c = m.optString("c")) {
@@ -275,7 +360,25 @@ class MainActivity : Activity() {
             "proxy" -> setProxy(m.optBoolean("on"), m.optString("url"))
             "vpnconf" -> saveVpn(m)
             "vpn" -> if (m.optBoolean("on")) startVpn() else Vpn.stop(this)
+            "fav" -> fav(m)
+            "set" -> set(m.optString("k"), m.opt("v"))
+            "revoke" -> revoke()
+            "clear" -> clear(m.optString("what"))
+            "ui" -> when (m.optString("a")) {
+                "settings" -> openSettings(m.optString("section"))
+                "home" -> leaveSettings()
+                "tutorial" -> { tutorial = true; goHome() }
+            }
         }
+    }
+
+    private fun open(input: String) {
+        closeMenu()
+        val url = toUrl(input, store.str("search"))
+        opening = true
+        showToast("Открываю ${hostOf(url).ifEmpty { url }}…", 30_000)
+        server?.broadcast(JSONObject().put("t", "load").put("p", 0).put("host", hostOf(url)).toString())
+        web.loadUrl(url)
     }
 
     private fun target(): View = fullscreen ?: web
@@ -306,6 +409,8 @@ class MainActivity : Activity() {
         val y = cursor.cy
         pointer(MotionEvent.ACTION_DOWN, x, y, t, mouse = false)
         main.postDelayed({ pointer(MotionEvent.ACTION_UP, x, y, t, mouse = false) }, 30)
+        // A tap on a field makes Chromium ask for the TV keyboard even when TvWebView gives it no input connection
+        if (!tvKeyboard()) main.postDelayed(hideKeyboard, 150)
     }
 
     /** Two-finger scroll = a finger drag at the cursor, so flings, carousels and inner scroll boxes all just work. */
@@ -349,42 +454,79 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Back on home / settings: the page may close something of its own first (a popover, a sub-screen). */
+    private fun divanBack() {
+        web.evaluateJavascript("!!(window.onBack&&window.onBack())") { closed ->
+            when {
+                closed == "true" -> {}
+                onSettings -> leaveSettings()
+                else -> {
+                    // back to the last site, skipping divan's own pages; none → leave the app
+                    val list = web.copyBackForwardList()
+                    val i = (list.currentIndex - 1 downTo 0).firstOrNull { !ownEntry(list.getItemAtIndex(it).url) }
+                    @Suppress("DEPRECATION")
+                    if (i != null) web.goBackOrForward(i - list.currentIndex) else onBackPressed()
+                }
+            }
+        }
+    }
+
     // --- keys: TV remote and the phone's arrows end up here ----------------------------------------------------
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         val code = e.keyCode
-        val ours = code in ARROWS || code in OK_KEYS || code in MEDIA_KEYS || code == KeyEvent.KEYCODE_BACK
-        val busy = videoFull || prompt.shown || fullscreen != null
+        if (menu.editing) return editKey(e)
+        val ours = code in ARROWS || code in OK_KEYS || code in MEDIA_KEYS || code == BACK || code == MENU
         if (!ours) return super.dispatchKeyEvent(e)
-        // On the home screen the tiles take arrows/OK themselves (focus navigation in home.html). Hand the key to the
-        // page and consume it: when the page has nowhere to go (Up from the top row) Android would otherwise run its
-        // own focus search and the focus would jump sideways.
-        if (!busy && onHome && code != KeyEvent.KEYCODE_BACK) {
+        val busy = videoFull || card.shown || menu.shown || fullscreen != null
+        // On divan's own pages the page moves its focus itself (home.html, settings.html). Hand it the key and consume
+        // it: when the page has nowhere to go Android would otherwise run its own focus search and jump sideways.
+        if (!busy && onDivan && code != BACK && code != MENU) {
             web.dispatchKeyEvent(e)
+            if (code in OK_KEYS && e.action == KeyEvent.ACTION_UP && editable && tvKeyboard()) showKeyboard()
             return true
         }
-        if (code == KeyEvent.KEYCODE_BACK && !busy && onHome && !web.canGoBack()) return super.dispatchKeyEvent(e)
+        // OK held for 600 ms opens the page menu, so on a site the click happens on release
+        if (code in OK_KEYS && okDown && e.action == KeyEvent.ACTION_UP) {
+            okDown = false
+            main.removeCallbacks(longOk)
+            press(code, 0)
+            return true
+        }
+        if (code in OK_KEYS && !busy && !onDivan) {
+            if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) {
+                okDown = true
+                main.postDelayed(longOk, 600)
+            }
+            return true
+        }
         if (e.action == KeyEvent.ACTION_DOWN && (e.repeatCount == 0 || code in ARROWS)) press(code, e.repeatCount)
         return true
+    }
+
+    /** While the address is typed in the page menu the EditText (and the TV keyboard) get the keys. */
+    private fun editKey(e: KeyEvent): Boolean {
+        when (e.keyCode) {
+            BACK -> { if (e.action == KeyEvent.ACTION_UP) stopEdit(); return true }
+            MENU -> { if (e.action == KeyEvent.ACTION_UP) closeMenu(); return true }
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> return true
+        }
+        return super.dispatchKeyEvent(e)
     }
 
     private fun press(code: Int, repeat: Int) {
         keepScreenOn()
         val c = if (code in OK_KEYS) OK else code
-        if (prompt.shown) {
-            when (c) {
-                OK -> return enterFull()
-                KeyEvent.KEYCODE_BACK -> return prompt.hide()
-                else -> prompt.hide()
-            }
-        }
+        if (menu.shown) return menuKey(c)
+        if (card.shown && card.key(c)) return
         if (videoFull) {
             when (c) {
-                OK, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE -> media("toggle")
-                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> media("seek") { put("d", -10) }
-                KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> media("seek") { put("d", 10) }
-                KeyEvent.KEYCODE_BACK -> exitFull()
-                else -> hud.flash(video)
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE -> media("toggle")
+                KeyEvent.KEYCODE_MEDIA_REWIND -> media("seek") { put("d", -10) }
+                KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> media("seek") { put("d", 10) }
+                BACK -> exitFull()
+                MENU -> {}
+                else -> player.key(c)
             }
             return
         }
@@ -392,14 +534,16 @@ class MainActivity : Activity() {
             if (c == KeyEvent.KEYCODE_MEDIA_REWIND) put("d", -10)
             if (c == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD) put("d", 10)
         }
-        if (onHome && fullscreen == null && c != KeyEvent.KEYCODE_BACK) return key(c) // phone arrows on the home tiles
+        if (c == MENU) return openMenu()
+        if (onDivan && fullscreen == null) return if (c == BACK) divanBack() else key(c) // phone arrows on home/settings
         val dx = when (c) { KeyEvent.KEYCODE_DPAD_LEFT -> -1; KeyEvent.KEYCODE_DPAD_RIGHT -> 1; else -> 0 }
         val dy = when (c) { KeyEvent.KEYCODE_DPAD_UP -> -1; KeyEvent.KEYCODE_DPAD_DOWN -> 1; else -> 0 }
         when {
             c == OK -> tap()
-            c == KeyEvent.KEYCODE_BACK -> back()
+            c == BACK -> back()
+            dy != 0 && store.str("arrows") == "scroll" -> if (repeat % 3 == 0) scrollPage(dy)
             else -> {
-                val step = (14 + repeat.coerceAtMost(25) * 4) * scale * 2
+                val step = (14 + repeat.coerceAtMost(25) * 4) * scale * 2 * cursorGain(store.int("cursorSpeed"))
                 val atEdge = (dy < 0 && cursor.cy <= 0f) || (dy > 0 && cursor.cy >= root.height - 1)
                 if (atEdge) web.evaluateJavascript("scrollBy({top:${dy * 400},behavior:'smooth'})", null)
                 else moveCursor(dx * step, dy * step)
@@ -407,52 +551,195 @@ class MainActivity : Activity() {
         }
     }
 
-    // --- video ------------------------------------------------------------------------------------------------
+    /** Arrows "scroll" mode: up/down move the page by ~40 % of the screen. */
+    private fun scrollPage(dy: Int) {
+        val f = 0.4 * dy
+        topFrame?.postMessage(JSONObject().put("c", "scroll").put("d", f).toString())
+            ?: web.evaluateJavascript("scrollBy({top:innerHeight*$f,behavior:'smooth'})", null)
+    }
 
-    private fun onPageMessage(m: JSONObject, frame: JavaScriptReplyProxy) {
-        when (m.optString("t")) {
-            "video" -> {
-                video = m
-                videoFrame = frame
-                val dur = m.optDouble("dur", 0.0)
-                // a real video, not a muted preview or a 10-second clip
-                val worth = m.optBoolean("playing") && !m.optBoolean("muted") && (dur == 0.0 || dur > 45) && m.optInt("w") >= 320
-                val src = m.optString("src")
-                if (worth && !videoFull && fullscreen == null && src != promptedFor) {
-                    promptedFor = src
-                    prompt.show()
+    private fun tvKeyboard() = when (store.str("tvKeyboard")) {
+        "always" -> true
+        "never" -> false
+        else -> phones == 0
+    }
+
+    private fun keyboardChanged() {
+        val imm = getSystemService(InputMethodManager::class.java)
+        imm.restartInput(web)
+        if (!tvKeyboard() && !menu.editing) hideKeyboard.run()
+    }
+
+    private fun showKeyboard() = getSystemService(InputMethodManager::class.java).showSoftInput(web, 0)
+
+    // --- page menu ------------------------------------------------------------------------------------------
+
+    private fun openMenu() {
+        if (onDivan || videoFull || fullscreen != null || menu.shown) return
+        card.hide(); urlPill.hide(); hint.hide(); rail.hide(); cursor.hide()
+        menu.update(store.isFav(web.url), store.zoom(hostOf(web.url)), store.str("arrows"))
+        menu.show(web.url.orEmpty())
+    }
+
+    private fun closeMenu() {
+        if (!menu.shown) return
+        if (menu.editing) stopEdit()
+        menu.hide()
+        web.requestFocus()
+    }
+
+    private fun stopEdit() {
+        menu.stopEdit()
+        web.requestFocus()
+        server?.broadcast("""{"t":"focus","editable":false}""")
+    }
+
+    private fun menuKey(c: Int) {
+        if (menu.editing) {
+            when (c) {
+                BACK -> stopEdit()
+                OK -> menuAct("go")
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    menu.edit.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, c))
+                    menu.edit.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, c))
                 }
-                if (videoFull) hud.update(m)
-                server?.broadcast(JSONObject(m.toString()).put("full", videoFull).toString())
             }
+            return
+        }
+        if (c == BACK || c == MENU) closeMenu() else menu.key(c)
+    }
+
+    private fun menuAct(a: String) {
+        when (a) {
+            "address" -> {
+                menu.startEdit(ime = tvKeyboard() || phones == 0)
+                server?.broadcast("""{"t":"focus","editable":true}""") // the phone opens its keyboard too
+            }
+            "go" -> menu.typed.takeIf { it.isNotBlank() }?.let(::open)
+            "back" -> { closeMenu(); back() }
+            "forward" -> { closeMenu(); if (web.canGoForward()) web.goForward() }
+            "reload" -> { closeMenu(); web.reload() }
+            "home" -> { closeMenu(); goHome() }
+            "fav" -> toggleFav()
+            "zoom-", "zoom+" -> zoom(if (a == "zoom+") 1 else -1)
+            "arrows" -> set("arrows", if (store.str("arrows") == "scroll") "cursor" else "scroll")
+            "settings" -> { closeMenu(); openSettings(null) }
+        }
+        if (menu.shown) menu.update(store.isFav(web.url), store.zoom(hostOf(web.url)), store.str("arrows"))
+    }
+
+    private fun toggleFav() {
+        val url = web.url?.takeIf { it.startsWith("http") } ?: return
+        if (store.isFav(url)) {
+            store.removeFav(url)
+            showToast("Убрано с главного экрана")
+        } else {
+            showToast(store.addFav(url, web.title.orEmpty().ifBlank { hostOf(url) }.take(200)).second)
+        }
+        sendFavs()
+    }
+
+    private fun zoom(d: Int) {
+        val host = hostOf(web.url)
+        val z = zoomStep(store.zoom(host), d)
+        store.setZoom(host, z)
+        topFrame?.postMessage(JSONObject().put("c", "zoom").put("z", z).toString())
+    }
+
+    // --- what inject.js reports -------------------------------------------------------------------------------
+
+    private fun onPageMessage(m: JSONObject, frame: JavaScriptReplyProxy, origin: String, isMain: Boolean) {
+        val t = m.optString("t")
+        if (t in PAGE_ASKS) {
+            if (isMain && origin in TRUSTED && onDivan) handle(m)
+            return
+        }
+        when (t) {
+            "video" -> onVideo(m, frame)
             "focus" -> {
-                if (m.optBoolean("editable")) inputFrame = frame
-                server?.broadcast(JSONObject().put("t", "focus").put("editable", m.optBoolean("editable")).toString())
+                editable = m.optBoolean("editable")
+                if (editable) inputFrame = frame
+                if (!menu.editing) server?.broadcast(JSONObject().put("t", "focus").put("editable", editable).toString())
+            }
+            "top" -> if (isMain) {
+                topFrame = frame
+                val z = store.zoom(m.optString("host").removePrefix("www."))
+                if (z != 1.0) frame.postMessage(JSONObject().put("c", "zoom").put("z", z).toString())
+            }
+            "scroll" -> if (isMain) {
+                val y = m.optDouble("y", 0.0)
+                val max = m.optDouble("max", 0.0)
+                if (max < 100) return
+                if (!menu.shown && !videoFull && fullscreen == null) rail.show(y, max)
+                if (store.on("history")) web.url?.let { store.readProgress(it, y / max) }
             }
         }
+    }
+
+    private fun onVideo(m: JSONObject, frame: JavaScriptReplyProxy) {
+        video = m
+        videoFrame = frame
+        val dur = m.optDouble("dur", 0.0)
+        // a real video, not a muted preview or a 10-second clip
+        val worth = m.optBoolean("playing") && !m.optBoolean("muted") && (dur == 0.0 || dur > 45) && m.optInt("w") >= 320
+        val src = m.optString("src")
+        if (worth && !videoFull && fullscreen == null && !menu.shown && src != promptedFor) {
+            promptedFor = src
+            if (store.on("videoPrompt")) {
+                hint.hide()
+                card.show(listOf(videoTitle(m), if (dur > 0) clock(dur) else "").filter { it.isNotEmpty() }.joinToString(" · "))
+                spot(true)
+                if (phones > 0) mediaToast.animate().alpha(1f).setDuration(200)
+            }
+        }
+        if (videoFull) player.update(m, hostOf(web.url), videoTitle(m), phones > 0)
+        if (store.on("history") && dur > 0) web.url?.let { store.videoProgress(it, m.optDouble("time", 0.0), dur) }
+        server?.broadcast(JSONObject(m.toString()).put("full", videoFull).toString())
+    }
+
+    private fun videoTitle(m: JSONObject) = web.title?.takeIf { it.isNotBlank() && it != web.url } ?: m.optString("title")
+
+    /** Dims the page around the video, with lime brackets and a "Видео · 1080p" chip (inject.js draws it). */
+    private fun spot(on: Boolean) {
+        val msg = JSONObject().put("c", "spot").put("on", on)
+        if (on) msg.put("label", listOf("Видео", quality(video?.optInt("h") ?: 0)).filter { it.isNotEmpty() }.joinToString(" · "))
+        videoFrame?.postMessage(msg.toString())
     }
 
     private fun media(c: String, extra: JSONObject.() -> Unit = {}) {
         val frame = videoFrame ?: return
         frame.postMessage(JSONObject().put("c", c).apply(extra).toString())
-        if (videoFull) hud.flash(video)
+        if (videoFull) player.flash()
     }
 
     private fun enterFull() {
-        prompt.hide()
+        card.hide()
         val frame = videoFrame ?: return
         frame.postMessage("""{"c":"full"}""")
         videoFull = true
-        cursor.hide()
-        hud.flash(video)
+        closeMenu()
+        cursor.hide(); urlPill.hide(); hint.hide(); rail.hide()
+        video?.let { player.update(it, hostOf(web.url), videoTitle(it), phones > 0) }
+        player.flash()
         video?.let { server?.broadcast(JSONObject(it.toString()).put("full", true).toString()) }
     }
 
     private fun exitFull() {
         videoFrame?.postMessage("""{"c":"exit"}""")
         videoFull = false
-        hud.hide()
+        player.close()
         video?.let { server?.broadcast(JSONObject(it.toString()).put("full", false).toString()) }
+    }
+
+    private fun playerAct(a: String) {
+        when (a) {
+            "back10" -> media("seek") { put("d", -10) }
+            "fwd10" -> media("seek") { put("d", 10) }
+            "toggle" -> media("toggle")
+            "rate" -> media("rate") { put("r", nextRate(video?.optDouble("rate", 1.0) ?: 1.0)) }
+            "subs" -> media("subs")
+            "exit" -> exitFull()
+        }
     }
 
     // --- DNS and VPN ------------------------------------------------------------------------------------------
@@ -479,7 +766,7 @@ class MainActivity : Activity() {
         val url = when {
             id == "sys" -> null
             PRESETS[id] != null -> PRESETS[id]!!.url
-            else -> dohUrl(custom) ?: return reply("dnsres", false, "Нужен адрес DNS-over-HTTPS или IP")
+            else -> dohUrl(custom) ?: return dnsReply(false, "Нужен адрес DNS-over-HTTPS или IP")
         }
         thread {
             val test = Resolver().apply { use(url, PRESETS[id]?.bootstrap.orEmpty()) }
@@ -490,14 +777,19 @@ class MainActivity : Activity() {
                 if (r.isSuccess) {
                     prefs.edit().putString("dns", id).putString("dnsUrl", url).apply()
                     applyNet()
-                    reply("dnsres", true, "Работает · ответ за $ms мс")
+                    dnsReply(true, "Работает · ответ за $ms мс")
                     showToast("DNS: ${dnsName()}")
                 } else {
-                    reply("dnsres", false, "Сервер не ответил: ${r.exceptionOrNull()?.message ?: "ошибка"}")
+                    dnsReply(false, "Сервер не ответил: ${r.exceptionOrNull()?.message ?: "ошибка"}")
                 }
-                pushState()
             }
         }
+    }
+
+    private fun dnsReply(ok: Boolean, text: String) {
+        dnsStatus = JSONObject().put("ok", ok).put("text", text)
+        reply("dnsres", ok, text)
+        pushState()
     }
 
     /** Checks the proxy first (opens a tunnel to example.com:443 through it) and only switches when that works. */
@@ -505,12 +797,11 @@ class MainActivity : Activity() {
         if (!on) {
             prefs.edit().putBoolean("proxyOn", false).apply()
             applyNet()
-            reply("proxyres", true, "Прокси выключен")
-            showToast("Прокси выключен")
-            return pushState()
+            proxyReply(true, "Прокси выключен")
+            return showToast("Прокси выключен")
         }
         val raw = input.ifBlank { prefs.getString("proxy", "")!! }
-        val up = Upstream.parse(raw) ?: return reply("proxyres", false, "Нужен адрес вида socks5://логин:пароль@host:1080")
+        val up = Upstream.parse(raw) ?: return proxyReply(false, "Нужен адрес вида socks5://логин:пароль@host:1080")
         thread {
             val t0 = SystemClock.elapsedRealtime()
             val r = runCatching { up.open("example.com", 443).close() }
@@ -519,14 +810,19 @@ class MainActivity : Activity() {
                 if (r.isSuccess) {
                     prefs.edit().putString("proxy", raw).putBoolean("proxyOn", true).apply()
                     applyNet()
-                    reply("proxyres", true, "Работает · соединение за $ms мс")
+                    proxyReply(true, "Работает · соединение за $ms мс")
                     showToast("Прокси включён")
                 } else {
-                    reply("proxyres", false, "Не работает: ${r.exceptionOrNull()?.message ?: "прокси оборвал соединение"}")
+                    proxyReply(false, "Не работает: ${r.exceptionOrNull()?.message ?: "прокси оборвал соединение"}")
                 }
-                pushState()
             }
         }
+    }
+
+    private fun proxyReply(ok: Boolean, text: String) {
+        proxyStatus = JSONObject().put("ok", ok).put("text", text)
+        reply("proxyres", ok, text)
+        pushState()
     }
 
     private fun dnsName() = when (val id = prefs.getString("dns", "sys")) {
@@ -579,77 +875,183 @@ class MainActivity : Activity() {
         server?.broadcast(JSONObject().put("t", t).put("ok", ok).put("text", text).toString())
     }
 
-    private fun pushState() {
-        val s = JSONObject().put("t", "state")
-            .put("dns", JSONObject().put("id", prefs.getString("dns", "sys")).put("url", prefs.getString("dnsUrl", "")).put("name", dnsName()))
-            .put("vpn", JSONObject().put("has", prefs.contains("ovpn")).put("name", prefs.getString("ovpnName", ""))
-                .put("user", prefs.getString("ovpnUser", "")).put("on", vpnOn).put("text", vpnText))
-            .put("proxy", JSONObject().put("on", proxy.upstream != null)
-                .put("label", Upstream.parse(prefs.getString("proxy", "")!!)?.label ?: ""))
-        server?.broadcast(s.toString())
-        if (onHome) renderHome()
-    }
+    // --- settings, favourites, phones -------------------------------------------------------------------------
 
-    // --- home screen ----------------------------------------------------------------------------------------
-
-    private fun goHome() {
-        val ip = lanIp()
-        val url = if (ip != null && server != null) "http://$ip:${server!!.listeningPort}" else null
-        var html = assets.open("home.html").bufferedReader().use { it.readText() }
-            .replace("{{URL}}", url ?: "нет сети")
-            .replace("{{CODE}}", pairing.code)
-            .replace("{{CODE_BOXES}}", pairing.code.map { "<span>$it</span>" }.joinToString(""))
-            .replace("{{RECENT}}", recentHtml())
-        if (url != null) {
-            val m = QRCodeWriter().encode("$url/#k=${pairing.key}", BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.MARGIN to 0))
-            val path = StringBuilder()
-            for (y in 0 until m.height) for (x in 0 until m.width) if (m[x, y]) path.append("M$x ${y}h1v1h-1z")
-            html = html.replace("{{QRN}}", m.width.toString()).replace("{{QR}}", path.toString())
+    private fun set(k: String, v: Any?) {
+        if (!store.set(k, v)) return
+        when (k) {
+            "popups" -> web.settings.javaScriptCanOpenWindowsAutomatically = !store.on("popups")
+            "tvKeyboard" -> keyboardChanged()
         }
-        web.loadDataWithBaseURL(HOME, html, "text/html", "utf-8", HOME)
+        pushState()
     }
 
-    private fun renderHome() {
-        val s = JSONObject().put("phones", phones).put("dns", if (prefs.getString("dns", "sys") == "sys") "" else dnsName())
-            .put("vpn", vpnOn).put("proxy", proxy.upstream != null)
-        web.evaluateJavascript("setState($s)", null)
-    }
-
-    private fun remember(url: String, title: String?) {
-        if (!url.startsWith("http")) return
-        val old = JSONArray(prefs.getString("recent", "[]"))
-        val list = JSONArray().put(JSONObject().put("u", url).put("t", title?.takeIf { it.isNotBlank() } ?: url))
-        for (i in 0 until old.length()) {
-            val o = old.getJSONObject(i)
-            if (o.getString("u") != url && list.length() < 6) list.put(o)
+    private fun fav(m: JSONObject) {
+        when (m.optString("op")) {
+            "add" -> {
+                val typed = m.optString("u").trim()
+                val here = web.url?.takeIf { it.startsWith("http") }
+                val url = if (typed.isEmpty()) here ?: return reply("favres", false, "На телевизоре сейчас не открыт сайт")
+                    else asUrl(typed) ?: return reply("favres", false, "Это не похоже на адрес сайта")
+                val title = m.optString("title").trim().ifEmpty { if (url == here) web.title.orEmpty() else "" }
+                    .ifBlank { hostOf(url) }.take(200)
+                val (ok, text) = store.addFav(url, title)
+                reply("favres", ok, text)
+            }
+            "remove" -> store.removeFav(m.optInt("i", -1))
+            "move" -> store.moveFav(m.optInt("i", -1), m.optInt("d"))
+            else -> return
         }
-        prefs.edit().putString("recent", list.toString()).apply()
+        sendFavs()
     }
 
-    private fun recentHtml(): String {
-        val list = JSONArray(prefs.getString("recent", "[]"))
-        if (list.length() == 0) return ""
-        val e = TextUtils::htmlEncode
-        val items = (0 until minOf(3, list.length())).joinToString("") { i ->
-            val o = list.getJSONObject(i)
-            val u = o.getString("u")
-            val host = Uri.parse(u).host?.removePrefix("www.") ?: u
-            """<a href="${e(u)}"><b>${e(o.optString("t", host))}</b><small>${e(host)}</small></a>"""
+    /** New pairing key and code: every phone is disconnected and has to pair again. */
+    private fun revoke() {
+        pairing.renew()
+        prefs.edit().putString("key", pairing.key).apply()
+        server?.dropAll()
+        showToast("Все телефоны отключены")
+        pushState()
+    }
+
+    private fun clear(what: String) {
+        if (what != "history" && what != "all") return
+        store.clearHistory()
+        web.clearHistory()
+        lastThumb = null
+        if (what == "all") {
+            CookieManager.getInstance().apply { removeAllCookies(null); flush() }
+            WebStorage.getInstance().deleteAllData()
+            web.clearCache(true)
+            web.clearFormData()
         }
-        return """<h2>Недавние</h2><nav class="recent">$items</nav>"""
+        showToast(if (what == "all") "Данные сайтов удалены" else "История очищена")
+        sendRecent()
     }
 
-    private fun phonesChanged(n: Int) {
-        if (n > phones) showToast("Телефон подключён")
-        phones = n
-        if (onHome) renderHome()
+    private fun phonesChanged(names: List<String>) {
+        if (names.size > phones) showToast("Телефон подключён")
+        phoneNames = names
+        keyboardChanged()
         pushPage(force = true) // a phone that just joined needs to hear it too
         pushState()
         video?.let { server?.broadcast(JSONObject(it.toString()).put("full", videoFull).toString()) }
+        server?.broadcast(JSONObject().put("t", "favs").put("list", store.favList()).toString())
+        server?.broadcast(JSONObject().put("t", "recent").put("list", store.recentList()).toString())
+        lastThumb?.let { server?.broadcast(it.toString()) }
+    }
+
+    private fun sendFavs() {
+        server?.broadcast(JSONObject().put("t", "favs").put("list", store.favList()).toString())
+        if (onDivan) setState()
+    }
+
+    private fun sendRecent() {
+        server?.broadcast(JSONObject().put("t", "recent").put("list", store.recentList()).toString())
+        if (onDivan) setState()
+    }
+
+    private fun phonesJson() = JSONArray(phoneNames.map { JSONObject().put("name", it) })
+    private fun dnsJson() = JSONObject().put("id", prefs.getString("dns", "sys")).put("url", prefs.getString("dnsUrl", "")).put("name", dnsName())
+    private fun vpnJson() = JSONObject().put("has", prefs.contains("ovpn")).put("name", prefs.getString("ovpnName", ""))
+        .put("on", vpnOn).put("text", vpnText)
+    private fun proxyJson() = JSONObject().put("on", proxy.upstream != null)
+        .put("label", Upstream.parse(prefs.getString("proxy", "")!!)?.label ?: "")
+
+    private fun pushState() {
+        val s = JSONObject().put("t", "state").put("dns", dnsJson()).put("vpn", vpnJson().put("user", prefs.getString("ovpnUser", "")))
+            .put("proxy", proxyJson()).put("settings", store.settings()).put("phones", phonesJson())
+        server?.broadcast(s.toString())
+        if (onDivan) setState()
+    }
+
+    // --- divan's own pages: home and settings ------------------------------------------------------------------
+
+    private fun goHome() {
+        web.loadDataWithBaseURL(HOME, asset("home.html"), "text/html", "utf-8", HOME)
+    }
+
+    private fun openSettings(sec: String?) {
+        val html = runCatching { asset("settings.html") }.getOrElse { return showToast("Настройки пока недоступны") }
+        settingsFromHome = onHome
+        section = sec?.takeIf { it in SECTIONS }
+        val url = SETTINGS + (section?.let { "#$it" } ?: "")
+        web.loadDataWithBaseURL(url, html, "text/html", "utf-8", url)
+    }
+
+    /** Settings → home: back to the home page it was opened from, without piling up history. */
+    private fun leaveSettings() {
+        val list = web.copyBackForwardList()
+        val prev = list.getItemAtIndex(list.currentIndex - 1)?.url
+        if (onSettings && settingsFromHome && prev != null && ownEntry(prev)) web.goBack() else goHome()
+    }
+
+    /** Everything home.html / settings.html draw, see the spec's window.setState. */
+    private fun setState(first: Boolean = false) {
+        val phoneUrl = lanIp()?.let { ip -> server?.let { "http://$ip:${it.listeningPort}" } }
+        val s = JSONObject()
+            .put("phones", phonesJson())
+            .put("phoneUrl", phoneUrl ?: "")
+            .put("code", pairing.code)
+            .put("qr", phoneUrl?.let { qr("$it/#k=${pairing.key}") } ?: JSONObject.NULL)
+            .put("dns", dnsJson())
+            .put("dnsStatus", dnsStatus ?: JSONObject.NULL)
+            .put("proxy", proxyJson())
+            .put("proxyStatus", proxyStatus ?: JSONObject.NULL)
+            .put("vpn", vpnJson())
+            .put("settings", store.settings())
+            .put("favs", store.favList())
+            .put("recent", store.recentCards())
+            .put("version", version)
+            .put("clock", SimpleDateFormat("HH:mm", Locale.US).format(Date()))
+        if (first) section?.let { s.put("section", it); section = null }
+        if (first && tutorial && onHome) { s.put("tutorial", true); tutorial = false }
+        web.evaluateJavascript("window.setState&&setState($s)", null)
+    }
+
+    private fun qr(text: String): JSONObject {
+        qrCache?.let { (t, j) -> if (t == text) return j }
+        val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.MARGIN to 0))
+        val path = StringBuilder()
+        for (y in 0 until m.height) for (x in 0 until m.width) if (m[x, y]) path.append("M$x ${y}h1v1h-1z")
+        return JSONObject().put("n", m.width).put("path", path.toString()).also { qrCache = text to it }
+    }
+
+    // --- sites: recent pages, thumbnails, the URL pill and hints ------------------------------------------------
+
+    private fun pageSeen(url: String, title: String?) {
+        if (!url.startsWith("http") || failed) return
+        if (store.on("history") && store.remember(url, title)) sendRecent()
+        main.removeCallbacks(capture)
+        main.postDelayed(capture, 1500)
+    }
+
+    private fun pageLoaded(url: String) {
+        if (!url.startsWith("http") || menu.shown || videoFull) return
+        urlPill.show(url, store.zoom(hostOf(url)))
+        if (++loads <= 3 && store.on("hints") && !card.shown) hint.show(phones > 0)
+    }
+
+    /** A ~320×180 picture of the page for "Продолжить" and the phone. */
+    private fun captureThumb() {
+        val url = web.url?.takeIf { it.startsWith("http") } ?: return
+        if (web.width == 0 || web.height == 0) return
+        val bmp = Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.scale(320f / web.width, 180f / web.height)
+        c.translate(-web.scrollX.toFloat(), -web.scrollY.toFloat())
+        if (runCatching { web.draw(c) }.isFailure) return bmp.recycle()
+        val out = ByteArrayOutputStream()
+        bmp.compress(Bitmap.CompressFormat.JPEG, 70, out)
+        bmp.recycle()
+        val data = store.saveThumb(url, out.toByteArray())
+        lastThumb = JSONObject().put("t", "thumb").put("url", url).put("data", data)
+        server?.broadcast(lastThumb.toString())
+        if (onDivan) setState()
     }
 
     private fun pushPage(force: Boolean = false) {
-        val url = web.url.takeUnless { it == HOME } ?: ""
+        val url = web.url.takeUnless(::isDivan) ?: ""
         val msg = JSONObject().put("t", "page").put("url", url).put("title", if (url.isEmpty()) "" else web.title).toString()
         if (msg == lastPage && !force) return // WebView reports the same page many times over
         lastPage = msg
@@ -664,14 +1066,12 @@ class MainActivity : Activity() {
         main.postDelayed(hideToast, ms)
     }
 
-    private fun host(url: String?) = url?.let { Uri.parse(it).host?.removePrefix("www.") } ?: ""
-
     /** Lime line on the TV, plus the phone's "Открывается на ТВ" bar (every 10 % is plenty). */
     private fun loadProgress(p: Int) {
         loadBar.progress(p)
         if (p == 100 || p - loadSent >= 10 || p < loadSent) {
             loadSent = p
-            server?.broadcast(JSONObject().put("t", "load").put("p", p).put("host", host(web.url)).toString())
+            server?.broadcast(JSONObject().put("t", "load").put("p", p).put("host", hostOf(web.url)).toString())
         }
         if (p == 100 && opening) {
             opening = false

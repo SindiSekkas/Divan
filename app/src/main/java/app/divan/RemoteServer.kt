@@ -20,10 +20,10 @@ class RemoteServer private constructor(
     private val pairing: Pairing,
     private val tvName: String,
     private val handler: (JSONObject) -> Unit,
-    private val phonesChanged: (Int) -> Unit,
+    private val phonesChanged: (List<String>) -> Unit,
 ) : NanoWSD(port) {
     private val phones = CopyOnWriteArraySet<Phone>()
-    val count get() = phones.size
+    private val names get() = phones.map { it.name }
 
     override fun serve(s: IHTTPSession): Response {
         if (isWebsocketRequested(s) &&
@@ -42,11 +42,18 @@ class RemoteServer private constructor(
     private val out = Executors.newSingleThreadExecutor()
     fun broadcast(json: String) = out.execute { phones.forEach { runCatching { it.send(json) } } }
 
+    /** After a new pairing key: every phone has to pair again. */
+    fun dropAll() = out.execute {
+        phones.forEach { runCatching { it.close(WebSocketFrame.CloseCode.PolicyViolation, "revoked", false) } }
+    }
+
     private inner class Phone(s: IHTTPSession) : WebSocket(s) {
+        val name = phoneName(s.headers["user-agent"])
+
         override fun onOpen() {
             phones += this
             runCatching { send(JSONObject().put("t", "hello").put("k", pairing.key).put("name", tvName).toString()) }
-            phonesChanged(phones.size)
+            phonesChanged(names)
         }
 
         override fun onClose(code: WebSocketFrame.CloseCode?, reason: String?, initiatedByRemote: Boolean) = gone()
@@ -57,7 +64,7 @@ class RemoteServer private constructor(
         }
 
         private fun gone() {
-            if (phones.remove(this)) phonesChanged(phones.size)
+            if (phones.remove(this)) phonesChanged(names)
         }
     }
 
@@ -67,7 +74,7 @@ class RemoteServer private constructor(
             pairing: Pairing,
             tvName: String,
             handler: (JSONObject) -> Unit,
-            phonesChanged: (Int) -> Unit,
+            phonesChanged: (List<String>) -> Unit,
         ): RemoteServer? {
             val page = assets.open("remote.html").bufferedReader().use { it.readText() }
             for (port in 8080..8089) {

@@ -13,68 +13,191 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#0D0E10;color:#F2F2EE;font:16px/1.3 Manrope,system-ui,-apple-system,sans-serif;overscroll-behavior:none;overflow:hidden}
 button,input{font:inherit;color:inherit}
-button{cursor:pointer}
-.screen{height:100dvh;display:flex;flex-direction:column;gap:12px;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));-webkit-user-select:none;user-select:none}
+button{cursor:pointer;border:0;padding:0}
+button:disabled{opacity:.4;cursor:default}
+svg{flex:none}
+.screen{height:100dvh;display:flex;flex-direction:column;padding:calc(20px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#app{overflow:hidden}
 .hidden{display:none!important}
-header{display:flex;align-items:center;gap:12px;min-height:48px}
-.tv,.icon{width:44px;height:44px;flex:none;border:0;border-radius:22px;background:#17191C;display:grid;place-items:center}
+header{height:48px;flex:none;display:flex;align-items:center;gap:12px}
+.sub header{height:44px}
+h1{margin:0;flex:1;font-size:18px;font-weight:700}
+.tv,.icon{width:44px;height:44px;flex:none;border-radius:22px;background:#17191C;display:grid;place-items:center;color:#F2F2EE}
 .tv{border-radius:14px}
-header .who{flex:1;min-width:0}
-header b{display:block;font-size:17px}
-header small{display:flex;align-items:center;gap:6px;font-size:13px;color:#8C919A}
-header small span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.who b{font-size:17px}
+.who small{display:flex;align-items:center;gap:6px;font-size:13px;color:#8C919A}
+.who small span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .led{width:8px;height:8px;flex:none;border-radius:4px;background:#5E636B}
-.ok .led{background:#D7FF3F}
-form{display:flex;gap:8px;margin:0}
-.field{flex:1;min-width:0;height:52px;border:0;border-radius:26px;background:#17191C;padding:0 18px;outline:none;-webkit-user-select:text;user-select:text}
-.field:focus{box-shadow:0 0 0 2px #D7FF3F}
-#url,#kb,#dnsCustom{font-family:'JetBrains Mono',monospace;font-size:15px}
-.btn{height:52px;padding:0 20px;border:0;border-radius:26px;background:#D7FF3F;color:#0D0E10;font-weight:700}
-.btn.dim{background:#202328;color:#F2F2EE}
-.kbhint #kb{box-shadow:0 0 0 2px #D7FF3F}
-#load{display:none;flex-direction:column;gap:6px;margin-top:-2px}
-#load.on{display:flex}
-#loadText{font-size:13px;font-weight:600;color:#A3A7AE}
-#loadText.good{color:#D7FF3F}
-#loadText.bad{color:#FF8A5C}
-.lbar{height:3px;border-radius:2px;background:#22252A;overflow:hidden}
+.ok .who .led,.led.on{background:#D7FF3F}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* remote */
+.row{margin-top:16px;height:52px;flex:none;display:flex;gap:8px}
+#urlBtn{position:relative;flex:1;min-width:0;border-radius:26px;background:#17191C;display:flex;align-items:center;gap:12px;padding:0 18px;color:#8C919A;font-size:16px;text-align:left}
+#urlBtn .ltext{flex:1;min-width:0;font-size:15px}
+#urlBtn .lbar{position:absolute;left:22px;right:22px;bottom:0}
+#urlBtn .ltext,#urlBtn .lbar,.loading #urlBtn .ph{display:none}
+.loading #urlBtn .ltext,.loading #urlBtn .lbar{display:block}
+.round{width:52px;flex:none;border-radius:26px;background:#17191C;display:grid;place-items:center;color:#F2F2EE}
+.field{flex:1;min-width:0;height:52px;border:0;border-radius:26px;background:#17191C;padding:0 18px;outline:none;font:15px 'JetBrains Mono',monospace;-webkit-user-select:text;user-select:text}
+.field:focus,.kbhint .live{box-shadow:0 0 0 2px #D7FF3F}
+#kbrow{display:none;margin:12px 0 0}
+.kb #kbrow{display:flex}
+.seg{margin-top:16px;height:44px;flex:none;padding:4px;border-radius:22px;background:#17191C;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+.seg button{border-radius:18px;background:transparent;color:#8C919A;font-size:14px;font-weight:600}
+.seg button.on{background:#2A2D33;color:#F2F2EE}
+.panel{margin-top:16px;flex:1;min-height:0}
+#pad{position:relative;display:flex;border:1px solid #22252A;border-radius:28px;background:#141518 radial-gradient(#25282E 1.2px,transparent 1.3px) 0 0/22px 22px;overflow:hidden}
+#surface{flex:1;min-width:0;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:0 20px;text-align:center;color:#8C919A;font-size:14px;line-height:1.6}
+#surface b{color:#F2F2EE;font-size:18px;margin-top:8px;line-height:1.3}
+.ring{width:64px;height:64px;border-radius:32px;border:3px solid #D7FF3F;display:grid;place-items:center}
+.ring i{width:10px;height:10px;border-radius:5px;background:#D7FF3F}
+#strip{width:52px;flex:none;touch-action:none;margin:10px 10px 10px 0;border-radius:20px;background:#1B1D21;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 0;color:#8C919A}
+#strip>span{display:flex;flex-direction:column;align-items:center;gap:14px}
+#strip i{width:18px;height:3px;border-radius:2px;background:#3A3E45}
+#strip em{writing-mode:vertical-rl;transform:rotate(180deg);font-style:normal;font-size:12px;font-weight:600;letter-spacing:.12em}
+#dpad{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;color:#8C919A;font-size:14px;line-height:1.5;text-align:center}
+.wheel{position:relative;width:300px;height:300px;flex:none;border-radius:150px;background:#141518;border:1px solid #22252A}
+.wheel button{position:absolute;width:72px;height:72px;border-radius:36px;background:transparent;color:#F2F2EE;display:grid;place-items:center;touch-action:manipulation}
+.wheel button:active{background:#202328}
+.wheel .okb,.wheel .okb:active{left:93px;top:93px;width:112px;height:112px;border-radius:56px;background:#D7FF3F;color:#0D0E10;font:600 26px Unbounded,sans-serif}
+nav{margin-top:16px;flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+nav button{height:72px;border-radius:20px;background:#17191C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600}
+.kb #kbBtn{background:#2A2D33}
+
+/* first-run coach marks: everything but the touchpad dimmed, a light card over the bottom of the pad */
+.coach #app>*:not(#pad){opacity:.3;pointer-events:none}
+.coach #pad{z-index:1;border-color:#D7FF3F;box-shadow:0 0 0 1px #D7FF3F,0 0 0 999px rgba(13,14,16,.55)}
+.coach #surface>*{visibility:hidden}
+#coachArt,#coachCard{display:none}
+.coach #coachArt{display:block;position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none}
+.coach.coachcard #coachCard{display:flex}
+#coachCard{position:absolute;left:16px;right:16px;bottom:16px;padding:18px 18px 16px;border-radius:22px;background:#F2F2EE;color:#0D0E10;flex-direction:column;gap:10px}
+#coachCard .top{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5E636B}
+.dots{display:flex;gap:5px}
+.dots i{width:6px;height:6px;border-radius:3px;background:#C9CCD1}
+.dots i.on{width:18px;background:#0D0E10}
+#coachTitle{font-size:19px;font-weight:800;line-height:1.25}
+#coachHint{font-size:14px;line-height:1.45;color:#4A4E55}
+#coachCard .acts{margin-top:4px;display:flex;gap:8px}
+#coachTry{flex:1;height:44px;border-radius:22px;background:#0D0E10;color:#F2F2EE;font-size:15px;font-weight:700}
+#coachSkip{height:44px;padding:0 16px;border-radius:22px;background:transparent;color:#4A4E55;font-size:15px;font-weight:600}
+
+/* load feedback after "Открыть" (and after any link click on the TV) */
+.load{display:none;flex-direction:column;gap:6px;margin-top:16px}
+.loading .load{display:flex}
+.ltext{font-size:13px;font-weight:600;color:#A3A7AE;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ltext.good{color:#D7FF3F}
+.ltext.bad{color:#FF8A5C}
+.lbar{display:block;height:3px;border-radius:2px;background:#22252A;overflow:hidden}
 .lbar i{display:block;height:100%;width:0;background:#D7FF3F;transition:width .25s}
 .lbar.busy i{width:30%;animation:lslide 1s ease-in-out infinite}
 @keyframes lslide{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
-#kbrow{display:none}
-.kb #kbrow{display:flex}
-.tabs{height:44px;flex:none;padding:4px;border-radius:22px;background:#17191C;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
-.tabs button{border:0;border-radius:18px;background:transparent;color:#8C919A;font-size:14px;font-weight:600}
-.tabs button.on{background:#2A2D33;color:#F2F2EE}
-.panel{flex:1;min-height:0}
-#pad{display:flex;border:1px solid #22252A;border-radius:28px;background:#141518 radial-gradient(#25282E 1.2px,transparent 1.3px) 0 0/22px 22px;overflow:hidden}
-#surface{flex:1;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:0 16px;text-align:center;color:#8C919A;font-size:14px;line-height:1.6}
-#surface b{color:#F2F2EE;font-size:18px;margin-top:8px}
-.ring{width:64px;height:64px;border-radius:32px;border:3px solid #D7FF3F;display:grid;place-items:center}
-.ring i{width:10px;height:10px;border-radius:5px;background:#D7FF3F}
-#strip{width:52px;flex:none;touch-action:none;margin:10px 10px 10px 0;border-radius:20px;background:#1B1D21;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 0;color:#8C919A;font-size:11px;font-weight:700;letter-spacing:.12em}
-#strip span{writing-mode:vertical-rl;transform:rotate(180deg)}
-#dpad{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;color:#8C919A;font-size:14px;text-align:center}
-.wheel{position:relative;width:300px;height:300px;border-radius:150px;background:#141518;border:1px solid #22252A}
-.wheel button{position:absolute;width:76px;height:76px;border:0;border-radius:38px;background:transparent;color:#F2F2EE;display:grid;place-items:center;touch-action:manipulation}
-.wheel button:active{background:#202328}
-.wheel .okb{left:94px;top:94px;width:112px;height:112px;border-radius:56px;background:#D7FF3F;color:#0D0E10;font:600 26px Unbounded,sans-serif}
-#media{display:flex;flex-direction:column;gap:14px;justify-content:center}
-#mTitle{font-size:20px;font-weight:700;line-height:1.25}
-#mSite{font:13px 'JetBrains Mono',monospace;color:#8C919A;margin-top:-8px}
-.bar{position:relative;height:28px;touch-action:none}
-.bar:before{content:'';position:absolute;left:0;right:0;top:11px;height:6px;border-radius:3px;background:#2A2D33}
-.bar i{position:absolute;left:0;top:11px;height:6px;border-radius:3px;background:#D7FF3F}
-.bar b{position:absolute;top:4px;width:20px;height:20px;margin-left:-10px;border-radius:10px;background:#D7FF3F}
-.times{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:#8C919A;font-variant-numeric:tabular-nums;margin-top:-8px}
-.mctl{display:flex;align-items:center;justify-content:center;gap:32px;margin:8px 0}
-.mctl button{width:64px;height:64px;border:0;border-radius:32px;background:#17191C;font-weight:700}
-.mctl .big{width:96px;height:96px;border-radius:48px;background:#D7FF3F;color:#0D0E10;display:grid;place-items:center}
-.mrow{display:grid;grid-template-columns:1fr 2fr;gap:8px}
-.mrow button{height:48px;border:0;border-radius:24px;background:#17191C;font-size:14px;font-weight:700}
-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-nav button{height:64px;border:0;border-radius:20px;background:#17191C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600}
-.kb #kbBtn{background:#2A2D33}
+
+/* link */
+.lab{margin-top:24px;font-size:13px;font-weight:600;color:#8C919A}
+.urlbox{margin-top:8px;height:56px;flex:none;padding:0 6px 0 16px;border-radius:16px;border:2px solid #2A2D33;background:#17191C;display:flex;align-items:center;gap:10px}
+.urlbox:focus-within{border-color:#D7FF3F}
+.urlbox input{flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;font:15px 'JetBrains Mono',monospace;-webkit-user-select:text;user-select:text}
+.urlbox button{width:40px;height:40px;border-radius:12px;background:transparent;color:#8C919A;display:grid;place-items:center}
+.card{margin-top:12px;flex:none;padding:12px 10px 12px 14px;border-radius:16px;background:#141518;display:flex;align-items:center;gap:12px}
+.two{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.two small{font-size:12px;color:#8C919A}
+.two b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini{width:40px;height:40px;flex:none;border-radius:20px;background:#202328;display:grid;place-items:center;color:#F2F2EE}
+.h2{margin:28px 0 0;font-size:13px;font-weight:600;color:#8C919A}
+.list{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.item{width:100%;height:60px;padding:0 8px 0 0;background:transparent;text-align:left;display:flex;align-items:center;gap:12px}
+.item .two b{font-size:15px}
+.item .two small{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mono{width:40px;height:40px;flex:none;border-radius:12px;background:#17191C;display:grid;place-items:center;font:500 16px Unbounded,sans-serif}
+.tip{flex:none;padding:14px 16px;border-radius:16px;background:#141518;display:flex;align-items:center;gap:12px;font-size:14px;line-height:1.4;color:#A3A7AE}
+.tip b{color:#F2F2EE;font-weight:600}
+.big{margin-top:12px;height:56px;flex:none;border-radius:28px;background:#D7FF3F;color:#0D0E10;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px}
+.spacer{flex:1 0 20px}
+#textTab .field{flex:none;margin-top:8px}
+.kbon,.kbhint .kboff{display:none}
+.kbhint .kbon{display:inline}
+
+/* bookmark */
+.now{margin-top:16px;flex:none;padding:14px;border-radius:20px;background:#141518;display:flex;flex-direction:column;gap:12px}
+.cap{font-size:12px;font-weight:700;letter-spacing:.06em;color:#8C919A;text-transform:uppercase}
+.now>span{display:flex;gap:12px;align-items:center}
+.thumb{width:96px;height:54px;flex:none;border-radius:10px;overflow:hidden;background:#202328;display:grid;place-items:center;color:#5E636B}
+.thumb img,.art img{width:100%;height:100%;object-fit:cover;display:block}
+.now .two b{font-size:15px;font-weight:700;line-height:1.3;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.now .two small{font:12px 'JetBrains Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{height:48px;flex:none;padding:0 18px;border-radius:24px;background:#D7FF3F;color:#0D0E10;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn.dim{background:#202328;color:#F2F2EE}
+.btn.danger{background:#202328;color:#FF8A5C}
+form{margin:0}
+.addrow{margin-top:12px;display:flex;gap:8px}
+.inp{flex:1;min-width:0;height:48px;padding:0 16px;border:2px solid #17191C;border-radius:24px;background:#17191C;outline:none;font:14px 'JetBrains Mono',monospace;-webkit-user-select:text;user-select:text}
+.inp:focus{border-color:#D7FF3F}
+.listhead{margin-top:22px;display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:#8C919A}
+.fav{height:52px;padding:0 6px 0 8px;border-radius:16px;background:#141518;display:flex;align-items:center;gap:12px}
+.fav .mono{width:36px;height:36px;border-radius:10px;background:#1B1D21;font-size:15px}
+.fav .name{flex:1;min-width:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:36px;height:36px;flex:none;border-radius:18px;background:transparent;color:#8C919A;display:grid;place-items:center}
+.ib:disabled{opacity:.25}
+.empty{margin:8px 0 0;font-size:14px;line-height:1.45;color:#8C919A}
+
+/* media */
+.mhead{justify-content:space-between}
+.mhead>span:nth-child(2){flex:1;min-width:0;text-align:center;font-size:15px;font-weight:600;color:#A3A7AE}
+.chip{margin-top:12px;align-self:flex-start;height:32px;flex:none;padding:0 12px 0 10px;border-radius:16px;background:#17191C;font-size:13px;font-weight:600;color:#A3A7AE;display:flex;align-items:center;gap:8px}
+.art{margin-top:16px;width:100%;aspect-ratio:16/9;flex:none;border-radius:20px;overflow:hidden;background:#17191C;display:grid;place-items:center;color:#2A2D33}
+#mTitle{margin:18px 0 0;font-size:20px;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#mSite{margin-top:4px;font:13px 'JetBrains Mono',monospace;color:#8C919A;min-height:17px}
+.bar{margin-top:18px;position:relative;height:32px;flex:none;touch-action:none;cursor:pointer}
+.bar:before{content:'';position:absolute;left:0;right:0;top:13px;height:6px;border-radius:3px;background:#2A2D33}
+.bar i{position:absolute;left:0;top:13px;height:6px;border-radius:3px;background:#D7FF3F}
+.bar i.buf{background:#3A3E45}
+.bar b{position:absolute;top:6px;width:20px;height:20px;margin-left:-10px;border-radius:10px;background:#D7FF3F}
+.bar.drag b{transform:scale(1.3)}
+.times{margin-top:2px;display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:#8C919A;font-variant-numeric:tabular-nums}
+.mctl{margin-top:20px;height:88px;flex:none;display:flex;align-items:center;justify-content:center;gap:32px}
+.mctl button{width:60px;height:60px;border-radius:30px;background:#17191C;color:#F2F2EE;display:grid;place-items:center}
+.mctl .play{width:88px;height:88px;border-radius:44px;background:#D7FF3F;color:#0D0E10}
+.swipe{margin-top:20px;flex:1 0 112px;border-radius:20px;border:1.5px dashed #2F3238;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#8C919A;text-align:center;font-size:14px;line-height:1.45;touch-action:none}
+.swipe.live{border-color:#D7FF3F}
+#swipeVal{display:none;font:600 22px Unbounded,sans-serif;color:#F2F2EE}
+.swipe.live #swipeVal{display:block}
+.swipe.live #swipeHint{display:none}
+.chips{margin-top:16px;flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.chips>*{height:44px;border-radius:22px;background:#17191C;color:#F2F2EE;font-size:14px;font-weight:700;display:grid;place-items:center}
+.chips .on{background:#D7FF3F;color:#0D0E10}
+
+/* settings */
+.stack{margin-top:4px;display:flex;flex-direction:column;gap:10px;padding-bottom:8px}
+.stack>*{flex:none}
+h3{margin:24px 0 0;font-size:12px;font-weight:700;color:#8C919A;text-transform:uppercase;letter-spacing:.06em}
+.hint{margin:0;font-size:14px;line-height:1.45;color:#A3A7AE}
+.opt{height:64px;padding:0 16px;border-radius:18px;border:2px solid #1B1D21;background:#141518;display:flex;align-items:center;gap:14px;cursor:pointer}
+.opt:has(input:checked){border-color:#D7FF3F;background:#1B1D21}
+.opt input{width:20px;height:20px;margin:0;flex:none;accent-color:#D7FF3F}
+.opt span{display:flex;flex-direction:column;gap:2px}
+.opt b{font-size:16px;font-weight:600}
+.opt small,.set small{font-size:13px;color:#8C919A}
+.res{padding:14px 16px;border-radius:16px;background:#141518;display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;color:#A3A7AE}
+.res:empty{display:none}
+.res.good,.res.bad{color:#F2F2EE}
+.res.good:before,.res.bad:before{content:'✓';width:32px;height:32px;flex:none;border-radius:16px;background:#D7FF3F;color:#0D0E10;display:grid;place-items:center;font-weight:800}
+.res.bad:before{content:'!';background:#FF8A5C}
+.vstat{padding:14px 16px;border-radius:16px;background:#141518;display:flex;align-items:center;gap:12px;font-size:14px}
+.filebtn{height:48px;border-radius:24px;border:1.5px dashed #2F3238;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
+.set{min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.set>span{display:flex;flex-direction:column;gap:2px}
+.set b{font-size:15px;font-weight:600}
+.sw{position:relative;width:52px;height:32px;flex:none;border-radius:16px;background:#2A2D33}
+.sw:after{content:'';position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:12px;background:#8C919A;transition:left .15s}
+.sw[aria-checked=true]{background:#D7FF3F}
+.sw[aria-checked=true]:after{left:24px;background:#0D0E10}
+.stack .seg{margin-top:0}
+.seglab{margin-top:6px;font-size:13px;font-weight:600;color:#8C919A}
+
+/* pairing */
 #pair{justify-content:center;gap:20px}
 .word{font:500 34px Unbounded,sans-serif;letter-spacing:-.02em}
 .word b{color:#D7FF3F;font-weight:500}
@@ -83,21 +206,8 @@ nav button{height:64px;border:0;border-radius:20px;background:#17191C;display:fl
 .codebox span.on{box-shadow:0 0 0 2px #D7FF3F}
 /* the real input lies invisibly over the boxes: a tap opens the keyboard, but no caret or placeholder is drawn */
 #code{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;caret-color:transparent}
+#pairBtn{height:52px}
 .err{min-height:20px;color:#FF8A5C;font-size:14px}
-#settings .scroll{flex:1;overflow:auto;-webkit-user-select:text;user-select:text;display:flex;flex-direction:column;gap:10px;padding-bottom:24px}
-#settings .scroll>*{flex:none}
-h3{margin:12px 0 0;font-size:13px;font-weight:600;color:#8C919A;text-transform:uppercase;letter-spacing:.06em}
-.hint{margin:0;font-size:14px;line-height:1.45;color:#A3A7AE}
-.opt{min-height:64px;padding:10px 16px;border-radius:18px;border:2px solid #1B1D21;background:#141518;display:flex;align-items:center;gap:14px}
-.opt:has(input:checked){border-color:#D7FF3F;background:#1B1D21}
-.opt input{width:20px;height:20px;margin:0;flex:none;accent-color:#D7FF3F}
-.opt span{display:flex;flex-direction:column;gap:2px}
-.opt small{font-size:13px;color:#8C919A}
-.res{min-height:18px;font-size:14px;color:#A3A7AE}
-.res.bad{color:#FF8A5C}
-.res.good{color:#D7FF3F}
-.vstat{padding:14px 16px;border-radius:16px;background:#141518;display:flex;align-items:center;gap:12px;font-size:14px}
-.filebtn{height:52px;border-radius:26px;border:1.5px dashed #2F3238;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
 </style>
 </head>
 <body>
@@ -118,95 +228,207 @@ h3{margin:12px 0 0;font-size:13px;font-weight:600;color:#8C919A;text-transform:u
     <span class="tv"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="m17 2-5 5-5-5"/></svg></span>
     <span class="who">
       <b id="name">Телевизор</b>
-      <small><span class="led"></span><span id="page">Подключаемся…</span></small>
+      <small><span class="led"></span><span id="status">Подключаемся…</span></small>
     </span>
-    <button class="icon" id="gear" type="button" aria-label="Настройки: DNS и VPN"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></button>
+    <button class="icon" id="gear" type="button" aria-label="Настройки"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></button>
   </header>
 
-  <form id="go">
-    <input id="url" class="field" type="text" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ссылка или поиск" aria-label="Ссылка или поиск">
-    <button class="btn" type="submit">Открыть</button>
-  </form>
-  <div id="load" role="status"><span id="loadText"></span><div class="lbar" id="lbar"><i id="lbarFill"></i></div></div>
+  <div class="row">
+    <button id="urlBtn" type="button">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <span class="ph">Ссылка или поиск</span>
+      <span class="ltext" role="status"></span>
+      <span class="lbar"><i></i></span>
+    </button>
+    <button id="starBtn" class="round hidden" type="button" aria-label="Избранное на ТВ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
+  </div>
 
   <form id="kbrow" onsubmit="return false">
-    <input id="kb" class="field" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Текст для поля на телевизоре" placeholder="Печатайте — текст сразу на ТВ">
+    <input id="kb" class="field live" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Текст для поля на телевизоре" placeholder="Печатайте — текст сразу на ТВ">
   </form>
 
-  <div class="tabs" role="tablist">
+  <div class="seg" id="modeSeg" role="group" aria-label="Режим управления">
     <button type="button" data-mode="pad" class="on">Тачпад</button>
     <button type="button" data-mode="dpad">Стрелки</button>
-    <button type="button" data-mode="media" class="hidden" id="mediaTab">Видео</button>
   </div>
 
   <div id="pad" class="panel">
     <div id="surface" aria-label="Тачпад">
       <span class="ring"><i></i></span>
       <b>Водите пальцем</b>
-      <span>Тап — клик<br>Два пальца — прокрутка</span>
+      <span>Тап — клик<br>Долгий тап — меню страницы<br>Два пальца — прокрутка</span>
     </div>
     <div id="strip" aria-label="Полоса прокрутки">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
-      <span>СКРОЛЛ</span>
+      <span><i></i><i></i><em>СКРОЛЛ</em><i></i><i></i></span>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+    <svg id="coachArt" viewBox="0 0 346 300" aria-hidden="true"></svg>
+    <div id="coachCard" role="dialog" aria-label="Подсказка">
+      <span class="top"><span id="coachNum">Подсказка 1 из 3</span><span class="dots"><i></i><i></i><i></i></span></span>
+      <span id="coachTitle" aria-live="polite"></span>
+      <span id="coachHint"></span>
+      <span class="acts"><button type="button" id="coachTry">Попробовать</button><button type="button" id="coachSkip">Пропустить</button></span>
     </div>
   </div>
 
   <div id="dpad" class="panel hidden">
     <div class="wheel">
-      <button type="button" data-key="up" aria-label="Вверх" style="left:112px;top:8px"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
-      <button type="button" data-key="down" aria-label="Вниз" style="left:112px;bottom:8px"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-      <button type="button" data-key="left" aria-label="Влево" style="left:8px;top:112px"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-      <button type="button" data-key="right" aria-label="Вправо" style="right:8px;top:112px"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-      <button type="button" data-key="ok" class="okb">OK</button>
+      <button type="button" data-key="up" aria-label="Вверх" style="left:113px;top:10px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
+      <button type="button" data-key="down" aria-label="Вниз" style="left:113px;bottom:10px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button type="button" data-key="left" aria-label="Влево" style="left:10px;top:113px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <button type="button" data-key="right" aria-label="Вправо" style="right:10px;top:113px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      <button type="button" id="okBtn" class="okb" aria-label="OK, удерживайте — меню страницы">OK</button>
     </div>
-    <span>На главном экране стрелки выбирают плитки,<br>на сайтах — двигают курсор и листают у края.</span>
+    <span>На сайтах стрелки двигают курсор и листают у края.<br>Удерживайте OK — меню страницы.</span>
   </div>
 
-  <div id="media" class="panel hidden">
-    <div id="mTitle">—</div>
-    <div id="mSite"></div>
-    <div class="bar" id="bar" role="slider" aria-label="Позиция"><i id="barFill"></i><b id="barKnob"></b></div>
-    <div class="times"><span id="tNow">0:00</span><span id="tDur">0:00</span></div>
-    <div class="mctl">
-      <button type="button" data-seek="-10" aria-label="Назад на 10 секунд">−10</button>
-      <button type="button" class="big" id="playBtn" aria-label="Пауза"></button>
-      <button type="button" data-seek="10" aria-label="Вперёд на 10 секунд">+10</button>
-    </div>
-    <div class="mrow">
-      <button type="button" id="speedBtn">1×</button>
-      <button type="button" id="fullBtn">Во весь экран</button>
-    </div>
-  </div>
-
-  <nav>
+  <nav aria-label="Навигация">
     <button type="button" data-key="back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Назад</button>
-    <button type="button" data-key="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>Домой</button>
+    <button type="button" data-key="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Домой</button>
     <button type="button" id="kbBtn"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>Клавиатура</button>
+    <button type="button" id="mediaBtn" disabled><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>Медиа</button>
   </nav>
 </section>
 
-<section id="settings" class="screen hidden">
+<section id="link" class="screen sub hidden">
   <header>
-    <button class="icon" id="closeSettings" type="button" aria-label="Назад к пульту"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
-    <b style="font-size:18px">Настройки</b>
+    <button class="icon back" type="button" aria-label="Назад к пульту"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+    <h1>Отправить на ТВ</h1>
   </header>
-  <div class="scroll">
+
+  <div class="seg" id="sendSeg" role="group" aria-label="Что отправить">
+    <button type="button" data-tab="linkTab" class="on">Ссылка</button>
+    <button type="button" data-tab="textTab">Текст в поле</button>
+  </div>
+
+  <form id="linkTab" style="display:contents">
+    <label for="url" class="lab">Адрес или запрос</label>
+    <div class="urlbox">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8C919A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+      <input id="url" type="text" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ссылка или поиск">
+      <button id="urlClear" type="button" aria-label="Очистить"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <div class="card nowcard">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8C919A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="m17 2-5 5-5-5"/></svg>
+      <span class="two"><small>Сейчас на телевизоре</small><b class="nowTitle">Главный экран</b></span>
+      <button class="mini nowStar hidden" type="button" aria-label="В избранное"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
+    </div>
+    <h2 class="h2 hidden" id="recentHead">Недавние</h2>
+    <ul class="list" id="recentList"></ul>
+    <div class="spacer"></div>
+    <div class="tip">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D7FF3F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg>
+      <span>Ссылку из другого приложения: удерживайте поле адреса → <b>Вставить</b></span>
+    </div>
+    <div class="load" role="status"><span class="ltext"></span><span class="lbar"><i></i></span></div>
+    <button class="big" type="submit">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="m17 2-5 5-5-5"/></svg>
+      Открыть на телевизоре
+    </button>
+  </form>
+
+  <form id="textTab" class="hidden" style="display:contents" onsubmit="return false">
+    <label for="kb2" class="lab">Текст для поля на телевизоре</label>
+    <input id="kb2" class="field live" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Печатайте — текст сразу на ТВ">
+    <div class="card nowcard">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8C919A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="m17 2-5 5-5-5"/></svg>
+      <span class="two"><small><span class="kbon">Поле на ТВ выбрано — печатайте</span><span class="kboff">Сначала выберите поле на ТВ тачпадом</span></small><b class="nowTitle">Главный экран</b></span>
+    </div>
+    <p class="hint" style="margin-top:16px">Каждая буква сразу появляется на телевизоре. Стереть — ⌫ на клавиатуре телефона, отправить — Enter.</p>
+  </form>
+</section>
+
+<section id="fav" class="screen sub hidden">
+  <header>
+    <button class="icon back" type="button" aria-label="Назад к пульту"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+    <h1>Избранное на ТВ</h1>
+  </header>
+
+  <div class="now" id="favNow">
+    <span class="cap">Сейчас на телевизоре</span>
+    <span>
+      <span class="thumb"><img id="favThumb" class="hidden" alt=""><svg id="favNoThumb" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></span>
+      <span class="two"><b id="favNowTitle"></b><small id="favNowUrl"></small></span>
+    </span>
+    <button id="favToggle" class="btn" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>
+      <span id="favToggleText">Добавить на главный экран</span>
+    </button>
+  </div>
+
+  <form class="addrow" id="favForm">
+    <input id="favUrl" class="inp" type="text" inputmode="url" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Адрес сайта" placeholder="Или адрес: ivi.ru">
+    <button class="btn dim" type="submit">Добавить</button>
+  </form>
+  <div id="favRes" class="res" role="status" style="margin-top:12px"></div>
+
+  <span class="listhead"><span>На главном экране</span><span>порядок как на ТВ</span></span>
+  <ul class="list" id="favList" style="gap:6px"></ul>
+  <p class="empty hidden" id="favEmpty">Пока пусто. Добавьте сайт, который открыт на телевизоре, или впишите адрес.</p>
+</section>
+
+<section id="media" class="screen sub hidden">
+  <header class="mhead">
+    <button class="icon back" type="button" aria-label="Вернуться к тачпаду"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+    <span id="mName" class="ell">Сейчас на ТВ</span>
+    <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="m17 2-5 5-5-5"/></svg></span>
+  </header>
+
+  <span class="chip" id="found"><span class="led on"></span>Нашли видео — пульт в режиме медиа</span>
+
+  <div class="art"><img id="art" class="hidden" alt=""><svg id="noArt" width="48" height="48" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg></div>
+
+  <h2 id="mTitle">Видео</h2>
+  <span id="mSite"></span>
+
+  <div class="bar" id="bar" role="slider" aria-label="Позиция"><i class="buf" id="barBuf"></i><i id="barFill"></i><b id="barKnob"></b></div>
+  <div class="times"><span id="tNow">0:00</span><span id="tDur">0:00</span></div>
+
+  <div class="mctl">
+    <button type="button" data-seek="-10" aria-label="Назад на 10 секунд"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><text x="12" y="15.6" text-anchor="middle" font-size="7.5" font-weight="700" font-family="Manrope, sans-serif" fill="currentColor" stroke="none">10</text></svg></button>
+    <button type="button" class="play" id="playBtn" aria-label="Пауза"></button>
+    <button type="button" data-seek="10" aria-label="Вперёд на 10 секунд"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><text x="12" y="15.6" text-anchor="middle" font-size="7.5" font-weight="700" font-family="Manrope, sans-serif" fill="currentColor" stroke="none">10</text></svg></button>
+  </div>
+
+  <div class="swipe" id="swipe" aria-label="Жесты">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#D7FF3F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18"/><path d="m7 8-4 4 4 4"/><path d="m17 8 4 4-4 4"/></svg>
+    <span id="swipeHint">Свайп влево-вправо — перемотка<br>Вверх-вниз — громкость видео</span>
+    <span id="swipeVal"></span>
+  </div>
+
+  <div class="chips">
+    <button type="button" id="speedBtn" aria-label="Скорость">1×</button>
+    <span id="qChip" class="hidden"></span>
+    <button type="button" id="subsBtn" class="hidden" aria-label="Субтитры" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/></svg></button>
+    <button type="button" id="fullBtn" aria-label="Во весь экран"></button>
+  </div>
+</section>
+
+<section id="settings" class="screen sub hidden">
+  <header>
+    <button class="icon back" type="button" aria-label="Назад к пульту"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+    <h1>Настройки</h1>
+  </header>
+  <div class="stack">
     <h3>DNS для браузера</h3>
     <p class="hint">Действует только внутри divan — настройки телевизора и роутера не меняются.</p>
     <label class="opt"><input type="radio" name="dns" value="sys"><span><b>Как в системе</b><small>DNS роутера или провайдера</small></span></label>
     <label class="opt"><input type="radio" name="dns" value="cf"><span><b>Cloudflare</b><small>1.1.1.1 · быстрый, без фильтров</small></span></label>
     <label class="opt"><input type="radio" name="dns" value="ag"><span><b>AdGuard</b><small>Режет рекламу и трекеры</small></span></label>
     <label class="opt"><input type="radio" name="dns" value="q9"><span><b>Quad9</b><small>Блокирует вредоносные сайты</small></span></label>
-    <label class="opt"><input type="radio" name="dns" value="custom"><span><b>Свой сервер</b><small>Адрес DNS-over-HTTPS или IP</small></span></label>
-    <input id="dnsCustom" class="field hidden" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://dns.example.com/dns-query или 1.1.1.1" aria-label="Свой DNS-сервер">
-    <button id="dnsApply" class="btn" type="button">Применить на ТВ</button>
+    <label class="opt"><input type="radio" name="dns" value="custom"><span><b>Свой сервер</b><small>DoH-адрес или IP</small></span></label>
+    <input id="dnsCustom" class="inp hidden" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://dns.example.com/dns-query" aria-label="Свой DNS-сервер">
     <div id="dnsRes" class="res" role="status"></div>
+    <button id="dnsApply" class="big" type="button" style="margin-top:2px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="m17 2-5 5-5-5"/></svg>
+      Применить на ТВ
+    </button>
 
     <h3>Прокси · VPN без системного VPN</h3>
     <p class="hint">Весь трафик браузера пойдёт через ваш SOCKS5 или HTTP-прокси, и адреса сайтов тоже определяет он. Никаких системных разрешений и значка ключа.</p>
     <div class="vstat"><span class="led" id="proxyLed"></span><span id="proxyStatus">Не настроен</span></div>
-    <input id="proxyUrl" class="field" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="socks5://логин:пароль@host:1080" aria-label="Адрес прокси">
+    <input id="proxyUrl" class="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="socks5://логин:пароль@host:1080" aria-label="Адрес прокси">
     <button id="proxyOn" class="btn" type="button">Проверить и включить</button>
     <button id="proxyOff" class="btn dim" type="button">Выключить прокси</button>
     <div id="proxyRes" class="res" role="status"></div>
@@ -216,11 +438,36 @@ h3{margin:12px 0 0;font-size:13px;font-weight:600;color:#8C919A;text-transform:u
     <div class="vstat"><span class="led" id="vpnLed"></span><span id="vpnStatus">Профиль не загружен</span></div>
     <label class="filebtn" for="ovpnFile" id="fileLabel">Выбрать файл .ovpn</label>
     <input id="ovpnFile" type="file" accept=".ovpn,.conf,application/x-openvpn-profile,text/plain" class="hidden">
-    <input id="vpnUser" class="field" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Логин, если нужен" aria-label="Логин VPN">
-    <input id="vpnPass" class="field" type="password" autocomplete="off" placeholder="Пароль, если нужен" aria-label="Пароль VPN">
+    <input id="vpnUser" class="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Логин, если нужен" aria-label="Логин VPN">
+    <input id="vpnPass" class="inp" type="password" autocomplete="off" placeholder="Пароль, если нужен" aria-label="Пароль VPN">
     <button id="vpnSave" class="btn dim" type="button">Сохранить профиль</button>
     <button id="vpnToggle" class="btn" type="button">Включить VPN</button>
     <div id="vpnRes" class="res" role="status"></div>
+
+    <div id="browserSec" class="stack hidden" style="margin:0;padding:0">
+      <h3>Браузер</h3>
+      <span class="seglab">Поиск</span>
+      <div class="seg" id="searchSeg" role="group" aria-label="Поиск">
+        <button type="button" data-v="google">Google</button>
+        <button type="button" data-v="ddg">DuckDuckGo</button>
+        <button type="button" data-v="bing">Bing</button>
+      </div>
+      <span class="seglab">Клавиатура телевизора</span>
+      <div class="seg" id="kbSeg" role="group" aria-label="Клавиатура телевизора">
+        <button type="button" data-v="nophone">Без телефона</button>
+        <button type="button" data-v="always">Всегда</button>
+        <button type="button" data-v="never">Никогда</button>
+      </div>
+      <div class="set">
+        <span><b>Предлагать видео во весь экран</b><small>Когда на странице находится видео</small></span>
+        <button type="button" class="sw" id="vpSw" role="switch" aria-checked="true" aria-label="Предлагать видео во весь экран"></button>
+      </div>
+      <button id="revoke" class="btn danger" type="button">Отключить все телефоны</button>
+      <p class="hint" id="phonesNote"></p>
+    </div>
+
+    <h3>Пульт</h3>
+    <button id="coachAgain" class="btn dim" type="button">Показать подсказки</button>
   </div>
 </section>
 
@@ -228,32 +475,75 @@ h3{margin:12px 0 0;font-size:13px;font-weight:600;color:#8C919A;text-transform:u
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const Z = '​'; // sentinel in the keyboard field, so a backspace on "empty" still reaches the TV
-const ICON_PAUSE = '<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
-const ICON_PLAY = '<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
-let ws = null, key = localStorage.divanKey || '', video = null, mode = 'pad', state = null, vpnFile = null;
+// Icons are constant markup; data from the TV only ever goes in through textContent / img.src.
+const ICON = {
+  pause: '<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
+  play: '<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>',
+  full: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
+  unfull: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></svg>',
+  up: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>',
+  down: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+  x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+  go: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8C919A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>',
+};
+const TINTS = ['#FF8A5C', '#FFB347', '#B9A3FF', '#7CB8FF', '#FF8FC7', '#D7FF3F'];
+const SCREENS = ['pair', 'app', 'link', 'fav', 'media', 'settings'];
+let ws = null, key = localStorage.divanKey || '', video = null, state = null, vpnFile = null, cur = '';
+let page = { url: '', title: '' }, favs = null, recent = [], thumb = null; // favs stays null on a TV build without favourites
 
 const hash = location.hash.match(/k=([\w-]+)/);
 if (hash) { key = hash[1]; localStorage.divanKey = key; history.replaceState(null, '', location.pathname); }
 
-function show(id) { for (const s of ['pair', 'app', 'settings']) $('#' + s).classList.toggle('hidden', s !== id); }
+function show(id) { cur = id; for (const s of SCREENS) $('#' + s).classList.toggle('hidden', s !== id); }
+// Sub-screens get a history entry, so the phone's own back gesture returns to the remote instead of leaving the page.
+function go(id) { if (cur === 'app') history.pushState(1, ''); show(id); }
+function back() { if (history.state) history.back(); else show('app'); }
+addEventListener('popstate', () => { if (cur !== 'pair') show('app'); });
+$$('.back').forEach(b => b.onclick = back);
+
 function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
-function status(text, ok) { $('#page').textContent = text; document.body.classList.toggle('ok', ok); }
-function clock(s) { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; }
-function res(el, ok, text) { el.textContent = text; el.className = 'res ' + (ok ? 'good' : 'bad'); }
+function status(text, ok) { $('#status').textContent = text; document.body.classList.toggle('ok', ok); }
+function connected() {
+  let t = 'Подключено';
+  if (state?.dns?.id && state.dns.id !== 'sys' && state.dns.name) t += ' · DNS ' + state.dns.name;
+  if (state?.proxy?.on) t += ' · прокси';
+  if (state?.vpn?.on) t += ' · VPN';
+  status(t, true);
+}
+function clock(s) { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; }
+function res(el, ok, text) { el.textContent = text || ''; el.className = 'res ' + (ok ? 'good' : 'bad'); }
+function pending(el, text) { el.textContent = text; el.className = 'res'; }
+function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function icon(svg) { const t = document.createElement('template'); t.innerHTML = svg; return t.content.firstChild; }
+function setIcon(b, svg) { if (b.dataset.icon !== svg) { b.dataset.icon = svg; b.innerHTML = svg; } }
+function mono(cls, letterFrom, tintFrom) {
+  const s = el('span', cls, ([...String(letterFrom || '?').trim()][0] || '?').toUpperCase());
+  let h = 0;
+  for (const c of String(tintFrom || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  s.style.color = TINTS[h % TINTS.length];
+  return s;
+}
+function buzz(ms) { navigator.vibrate?.(ms); }
+function pressKey(k) { send({ t: 'key', k }); buzz(8); }
+function menu() { send({ t: 'key', k: 'menu' }); buzz(25); }
 
 function setMode(m) {
-  mode = m;
-  for (const b of $$('.tabs button')) b.classList.toggle('on', b.dataset.mode === m);
-  for (const p of ['pad', 'dpad', 'media']) $('#' + p).classList.toggle('hidden', p !== m);
+  for (const b of $$('#modeSeg button')) b.classList.toggle('on', b.dataset.mode === m);
+  for (const p of ['pad', 'dpad']) $('#' + p).classList.toggle('hidden', p !== m);
 }
-$$('.tabs button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$$('#modeSeg button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
 
 function connect(code) {
   const q = code ? 'code=' + code : 'k=' + encodeURIComponent(key);
   const s = ws = new WebSocket(`ws://${location.host}/ws?${q}`);
   let opened = false;
-  s.onopen = () => { opened = true; status('Подключено', true); show('app'); };
-  s.onmessage = e => onMessage(JSON.parse(e.data));
+  s.onopen = () => {
+    opened = true; connected();
+    if (cur === 'pair') show('app');
+    if (!coachStep && !localStorage.divanCoach) startCoach();
+  };
+  s.onmessage = e => { try { onMessage(JSON.parse(e.data)); } catch (err) { console.error(err); } };
   s.onclose = async () => {
     if (ws !== s) return;
     status('Нет связи с телевизором…', false);
@@ -268,76 +558,240 @@ function connect(code) {
   };
 }
 
+const RES = { dnsres: '#dnsRes', vpnres: '#vpnRes', proxyres: '#proxyRes', favres: '#favRes' };
 function onMessage(m) {
-  if (m.t === 'hello') { key = m.k; localStorage.divanKey = key; $('#name').textContent = m.name; }
-  if (m.t === 'page') status(m.title || m.url || 'Главный экран', true);
-  if (m.t === 'video') onVideo(m);
-  if (m.t === 'focus') onFocus(m.editable);
-  if (m.t === 'state') onState(m);
-  if (m.t === 'dnsres') res($('#dnsRes'), m.ok, m.text);
-  if (m.t === 'vpnres') res($('#vpnRes'), m.ok, m.text);
-  if (m.t === 'proxyres') res($('#proxyRes'), m.ok, m.text);
-  if (m.t === 'load') onLoad(m);
+  const t = m.t;
+  if (t === 'hello') {
+    key = m.k; localStorage.divanKey = key;
+    $('#name').textContent = m.name || 'Телевизор';
+    $('#mName').textContent = 'Сейчас на ТВ · ' + (m.name || 'Телевизор');
+  }
+  if (t === 'page') { page = { url: m.url || '', title: m.title || '' }; drawPage(); }
+  if (t === 'video') onVideo(m);
+  if (t === 'focus') onFocus(m.editable);
+  if (t === 'state') onState(m);
+  if (t === 'load') onLoad(m);
+  if (t === 'favs') { favs = Array.isArray(m.list) ? m.list : []; drawFavs(); drawPage(); }
+  if (t === 'recent') { recent = Array.isArray(m.list) ? m.list : []; drawRecent(); }
+  if (t === 'thumb' && typeof m.data === 'string' && m.data.startsWith('data:image/')) { thumb = m; drawPage(); drawArt(); }
+  if (RES[t]) res($(RES[t]), m.ok, m.text);
 }
 
+// --- what's on the TV: Link and Bookmark cards ---
+function favIndex() { return favs && page.url ? favs.findIndex(f => f.u === page.url) : -1; }
+function drawPage() {
+  const home = !page.url, title = page.title || hostOf(page.url) || page.url;
+  for (const b of $$('.nowTitle')) b.textContent = home ? 'Главный экран' : title;
+  for (const b of $$('.nowStar')) b.classList.toggle('hidden', home || !favs);
+  $('#favNow').classList.toggle('hidden', home);
+  $('#favNowTitle').textContent = title;
+  $('#favNowUrl').textContent = page.url.replace(/^https?:\/\/(www\.)?/, '');
+  const pic = !!thumb && thumb.url === page.url, img = $('#favThumb');
+  if (pic) img.src = thumb.data; else img.removeAttribute('src');
+  img.classList.toggle('hidden', !pic);
+  $('#favNoThumb').classList.toggle('hidden', pic);
+  const inFavs = favIndex() >= 0;
+  $('#favToggleText').textContent = inFavs ? 'Убрать с главного экрана' : 'Добавить на главный экран';
+  $('#favToggle').classList.toggle('dim', inFavs);
+}
+$('#favToggle').onclick = () => {
+  const i = favIndex();
+  send(i >= 0 ? { t: 'fav', op: 'remove', i } : { t: 'fav', op: 'add' }); // no u = the page open on the TV
+  buzz(15);
+};
+$('#favForm').onsubmit = e => {
+  e.preventDefault();
+  const u = $('#favUrl').value.trim();
+  if (!u) return;
+  pending($('#favRes'), 'Добавляем…');
+  send({ t: 'fav', op: 'add', u });
+  $('#favUrl').value = '';
+  $('#favUrl').blur();
+};
+function drawFavs() {
+  $('#starBtn').classList.toggle('hidden', !favs);
+  const ul = $('#favList'), list = favs || [];
+  ul.textContent = '';
+  list.forEach((f, i) => {
+    const host = f.host || hostOf(f.u), li = el('li', 'fav');
+    li.append(mono('mono', f.t || host, host), el('span', 'name', f.t || host || f.u));
+    for (const [svg, label, msg, off] of [
+      [ICON.up, 'Выше', { op: 'move', i, d: -1 }, i === 0],
+      [ICON.down, 'Ниже', { op: 'move', i, d: 1 }, i === list.length - 1],
+      [ICON.x, 'Убрать', { op: 'remove', i }, false],
+    ]) {
+      const b = el('button', 'ib');
+      b.type = 'button'; b.disabled = off; b.setAttribute('aria-label', label); b.append(icon(svg));
+      b.onclick = () => { send({ t: 'fav', ...msg }); buzz(8); };
+      li.append(b);
+    }
+    ul.append(li);
+  });
+  $('#favEmpty').classList.toggle('hidden', list.length > 0);
+}
+function drawRecent() {
+  const ul = $('#recentList');
+  ul.textContent = '';
+  const list = recent.filter(r => r && typeof r.u === 'string').slice(0, 5);
+  for (const r of list) {
+    const host = r.host || hostOf(r.u), b = el('button', 'item'), two = el('span', 'two');
+    b.type = 'button';
+    two.append(el('b', '', r.t || host || r.u), el('small', '', host));
+    b.append(mono('mono', host || r.t, host), two, icon(ICON.go));
+    b.onclick = () => openUrl(r.u);
+    const li = el('li');
+    li.append(b);
+    ul.append(li);
+  }
+  $('#recentHead').classList.toggle('hidden', !list.length);
+}
+$('#starBtn').onclick = () => go('fav');
+$$('.nowStar').forEach(b => b.onclick = () => go('fav'));
+
 // --- video ---
+let scrub = null; // 0..1 while the finger is on the bar
 function onVideo(m) {
-  if (m.gone) { video = null; $('#mediaTab').classList.add('hidden'); if (mode === 'media') setMode('pad'); return; }
-  const first = !video;
+  if (m.gone) { video = null; $('#mediaBtn').disabled = true; if (cur === 'media') back(); return; }
+  const was = video;
   video = m;
-  $('#mediaTab').classList.remove('hidden');
+  $('#mediaBtn').disabled = false;
   const worth = m.playing && !m.muted && (m.dur === 0 || m.dur > 45);
-  if ((first && worth) || m.full) { if (mode !== 'media') { setMode('media'); navigator.vibrate?.(15); } }
-  $('#mTitle').textContent = m.title || 'Видео';
-  try { $('#mSite').textContent = new URL(m.src).hostname.replace(/^www\./, ''); } catch (e) { $('#mSite').textContent = ''; }
-  const f = m.dur > 0 ? Math.min(1, m.time / m.dur) : 0;
-  $('#barFill').style.width = f * 100 + '%';
-  $('#barKnob').style.left = f * 100 + '%';
-  $('#tNow').textContent = clock(m.time);
-  $('#tDur').textContent = m.dur > 0 ? clock(m.dur) : 'эфир';
-  $('#playBtn').innerHTML = m.playing ? ICON_PAUSE : ICON_PLAY;
+  // switch on the change only, so leaving the media screen while the video stays full screen sticks
+  if (cur === 'app' && ((!was && worth) || (m.full && !was?.full))) { $('#found').classList.remove('hidden'); go('media'); buzz(15); }
+  drawVideo();
+}
+function drawVideo() {
+  const m = video;
+  if (!m) return;
+  $('#mTitle').textContent = m.title || page.title || 'Видео';
+  const q = m.h > 0 ? m.h + 'p' : '';
+  $('#mSite').textContent = [hostOf(m.src) || hostOf(page.url), q].filter(Boolean).join(' · ');
+  $('#qChip').textContent = q;
+  $('#qChip').classList.toggle('hidden', !q);
+  drawBar();
+  setIcon($('#playBtn'), m.playing ? ICON.pause : ICON.play);
   $('#playBtn').setAttribute('aria-label', m.playing ? 'Пауза' : 'Играть');
   $('#speedBtn').textContent = String(m.rate || 1).replace('.', ',') + '×';
-  $('#fullBtn').textContent = m.full ? 'Свернуть' : 'Во весь экран';
+  setIcon($('#fullBtn'), m.full ? ICON.unfull : ICON.full);
+  $('#fullBtn').setAttribute('aria-label', m.full ? 'Выйти из полноэкранного режима' : 'Во весь экран');
+  $('#subsBtn').classList.toggle('hidden', m.subs == null);
+  $('#subsBtn').classList.toggle('on', m.subs === true);
+  $('#subsBtn').setAttribute('aria-pressed', String(m.subs === true));
 }
+function drawBar() {
+  const m = video, d = m && m.dur > 0 ? m.dur : 0;
+  const f = scrub ?? (d ? Math.min(1, m.time / d) : 0);
+  $('#barFill').style.width = $('#barKnob').style.left = f * 100 + '%';
+  $('#barBuf').style.width = (d && m.buf > 0 ? Math.min(1, m.buf / d) : 0) * 100 + '%';
+  $('#tNow').textContent = clock(scrub === null ? m?.time : f * d);
+  $('#tDur').textContent = d ? clock(d) : 'эфир';
+}
+function drawArt() {
+  const img = $('#art');
+  if (thumb) img.src = thumb.data;
+  img.classList.toggle('hidden', !thumb);
+  $('#noArt').classList.toggle('hidden', !!thumb);
+}
+$('#mediaBtn').onclick = () => { $('#found').classList.add('hidden'); go('media'); };
 $('#playBtn').onclick = () => send({ t: 'media', c: 'toggle' });
 $$('[data-seek]').forEach(b => b.onclick = () => send({ t: 'media', c: 'seek', d: +b.dataset.seek }));
 $('#fullBtn').onclick = () => send({ t: 'media', c: 'full' });
+$('#subsBtn').onclick = () => send({ t: 'media', c: 'subs' });
 $('#speedBtn').onclick = () => {
   const speeds = [1, 1.25, 1.5, 2, 0.75];
   const i = speeds.indexOf(video?.rate ?? 1);
   send({ t: 'media', c: 'rate', r: speeds[(i + 1) % speeds.length] });
 };
-$('#bar').addEventListener('click', e => {
-  if (!video || !(video.dur > 0)) return;
-  const r = e.currentTarget.getBoundingClientRect();
-  send({ t: 'media', c: 'to', at: video.dur * Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) });
+
+// scrub: the knob follows the finger, the TV seeks once on release
+const bar = $('#bar');
+const frac = e => { const r = bar.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
+bar.addEventListener('pointerdown', e => {
+  if (!(video?.dur > 0)) return;
+  bar.setPointerCapture(e.pointerId);
+  bar.classList.add('drag');
+  scrub = frac(e);
+  drawBar();
 });
+bar.addEventListener('pointermove', e => { if (scrub !== null) { scrub = frac(e); drawBar(); } });
+bar.addEventListener('pointerup', () => {
+  if (scrub !== null && video) { video.time = video.dur * scrub; send({ t: 'media', c: 'to', at: video.time }); }
+  scrub = null; bar.classList.remove('drag'); drawBar();
+});
+bar.addEventListener('pointercancel', () => { scrub = null; bar.classList.remove('drag'); drawBar(); });
+
+// swipe area: sideways = seek ~1 s per 10 px on release, up/down = volume ±0.1 per 40 px as you go
+const sw = $('#swipe');
+let sg = null;
+function swipeText(t) { $('#swipeVal').textContent = t; sw.classList.add('live'); }
+sw.addEventListener('pointerdown', e => { sw.setPointerCapture(e.pointerId); sg = { x: e.clientX, y: e.clientY, dx: 0, axis: '', steps: 0, v0: video?.vol }; });
+sw.addEventListener('pointermove', e => {
+  if (!sg) return;
+  const dx = sg.dx = e.clientX - sg.x, dy = e.clientY - sg.y;
+  if (!sg.axis && Math.hypot(dx, dy) > 12) sg.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+  if (sg.axis === 'x') { const s = Math.round(dx / 10); swipeText((s < 0 ? '−' : '+') + Math.abs(s) + ' с'); }
+  if (sg.axis === 'y') {
+    const steps = Math.trunc(-dy / 40);
+    while (sg.steps !== steps) { const d = steps > sg.steps ? 1 : -1; sg.steps += d; send({ t: 'media', c: 'vol', d: d / 10 }); buzz(5); }
+    swipeText(typeof sg.v0 === 'number'
+      ? 'Громкость ' + Math.round(Math.min(1, Math.max(0, sg.v0 + sg.steps / 10)) * 100) + '%'
+      : sg.steps < 0 ? 'Тише' : 'Громче');
+  }
+});
+sw.addEventListener('pointerup', () => {
+  const s = sg?.axis === 'x' ? Math.round(sg.dx / 10) : 0;
+  if (s) { send({ t: 'media', c: 'seek', d: s }); buzz(10); }
+  sg = null; sw.classList.remove('live');
+});
+sw.addEventListener('pointercancel', () => { sg = null; sw.classList.remove('live'); });
 
 // --- settings ---
 function onState(m) {
   state = m;
-  const id = m.dns.id || 'sys';
+  const dns = m.dns || {}, id = dns.id || 'sys';
   for (const r of $$('input[name=dns]')) r.checked = r.value === id;
-  if (id === 'custom' && !$('#dnsCustom').value) $('#dnsCustom').value = m.dns.url;
+  if (id === 'custom' && !$('#dnsCustom').value) $('#dnsCustom').value = dns.url || '';
   $('#dnsCustom').classList.toggle('hidden', id !== 'custom');
-  const v = m.vpn;
+  const v = m.vpn || {};
   $('#vpnStatus').textContent = v.has ? `${v.name} · ${v.text}` : 'Профиль не загружен';
-  $('#vpnLed').style.background = v.on ? '#D7FF3F' : '#5E636B';
+  $('#vpnLed').classList.toggle('on', !!v.on);
   $('#vpnToggle').textContent = v.on ? 'Выключить VPN' : 'Включить VPN';
   $('#vpnToggle').disabled = !v.has;
   if (v.user && !$('#vpnUser').value) $('#vpnUser').value = v.user;
-  const p = m.proxy;
+  const p = m.proxy || {};
   $('#proxyStatus').textContent = p.label ? `${p.label} · ${p.on ? 'включён' : 'выключен'}` : 'Не настроен';
-  $('#proxyLed').style.background = p.on ? '#D7FF3F' : '#5E636B';
+  $('#proxyLed').classList.toggle('on', !!p.on);
   $('#proxyOn').textContent = p.label && !$('#proxyUrl').value ? 'Включить снова' : 'Проверить и включить';
   $('#proxyOff').classList.toggle('hidden', !p.on);
   if (p.on && !$('#dnsRes').textContent) res($('#dnsRes'), true, 'Пока включён прокси, адреса сайтов определяет он');
+  const s = m.settings; // absent on an older TV build: then the TV can't take `set` anyway
+  $('#browserSec').classList.toggle('hidden', !s);
+  if (s) {
+    pick('#searchSeg', s.search || 'google');
+    pick('#kbSeg', s.tvKeyboard || 'nophone');
+    $('#vpSw').setAttribute('aria-checked', String(s.videoPrompt !== false));
+  }
+  $('#phonesNote').textContent = Array.isArray(m.phones) && m.phones.length
+    ? 'Сейчас подключены: ' + m.phones.map(x => x.name || 'телефон').join(', ') : '';
+  if (ws && ws.readyState === 1) connected();
 }
+function pick(seg, v) { for (const b of $$(seg + ' button')) b.classList.toggle('on', b.dataset.v === v); }
+for (const [seg, k] of [['#searchSeg', 'search'], ['#kbSeg', 'tvKeyboard']]) {
+  $$(seg + ' button').forEach(b => b.onclick = () => { pick(seg, b.dataset.v); send({ t: 'set', k, v: b.dataset.v }); });
+}
+$('#vpSw').onclick = e => {
+  const v = e.currentTarget.getAttribute('aria-checked') !== 'true';
+  e.currentTarget.setAttribute('aria-checked', String(v));
+  send({ t: 'set', k: 'videoPrompt', v });
+};
+// The TV drops every phone and makes a new key; our reconnect then fails and lands on the pairing screen.
+$('#revoke').onclick = () => {
+  if (confirm('Отключить все телефоны? Этот тоже: чтобы снова управлять, введите новый код с экрана телевизора.')) send({ t: 'revoke' });
+};
 $$('input[name=dns]').forEach(r => r.onchange = () => $('#dnsCustom').classList.toggle('hidden', r.value !== 'custom' || !r.checked));
 $('#dnsApply').onclick = () => {
   const id = $('input[name=dns]:checked')?.value || 'sys';
-  $('#dnsRes').textContent = 'Проверяем сервер…'; $('#dnsRes').className = 'res';
+  pending($('#dnsRes'), 'Проверяем сервер…');
   send({ t: 'dns', id, url: $('#dnsCustom').value.trim() });
 };
 $('#ovpnFile').onchange = async e => {
@@ -348,20 +802,19 @@ $('#ovpnFile').onchange = async e => {
 };
 $('#vpnSave').onclick = () => {
   if (!vpnFile) return res($('#vpnRes'), false, 'Сначала выберите файл .ovpn');
-  $('#vpnRes').textContent = 'Проверяем профиль…'; $('#vpnRes').className = 'res';
+  pending($('#vpnRes'), 'Проверяем профиль…');
   send({ t: 'vpnconf', name: vpnFile.name, text: vpnFile.text, user: $('#vpnUser').value.trim(), pass: $('#vpnPass').value });
 };
-$('#vpnToggle').onclick = () => send({ t: 'vpn', on: !state?.vpn.on });
+$('#vpnToggle').onclick = () => send({ t: 'vpn', on: !state?.vpn?.on });
 $('#proxyOn').onclick = () => {
-  $('#proxyRes').textContent = 'Проверяем прокси…'; $('#proxyRes').className = 'res';
+  pending($('#proxyRes'), 'Проверяем прокси…');
   send({ t: 'proxy', on: true, url: $('#proxyUrl').value.trim() }); // empty = the one saved on the TV
   $('#proxyUrl').value = '';
 };
 $('#proxyOff').onclick = () => send({ t: 'proxy', on: false });
-$('#gear').onclick = () => show('settings');
-$('#closeSettings').onclick = () => show('app');
+$('#gear').onclick = () => go('settings');
 
-// --- pairing, links, keys ---
+// --- pairing ---
 $('#pairBtn').onclick = () => { $('#err').textContent = ''; connect($('#code').value.trim()); };
 function drawCode() {
   const code = $('#code');
@@ -373,47 +826,66 @@ function drawCode() {
 }
 for (const ev of ['input', 'focus', 'blur']) $('#code').addEventListener(ev, drawCode);
 $('#code').addEventListener('input', e => { if (e.target.value.length === 4) $('#pairBtn').click(); });
-// --- what's happening on the TV after "Открыть" (and after any link click) ---
+
+// --- what's happening on the TV after "Открыть" (and after any link click): in the URL bar and on the Link screen ---
 let loadHide = 0, loadWait = 0;
 function showLoad(text, cls, p) { // p: null = still waiting (moving stripe), number = percent, -1 = no bar
   clearTimeout(loadHide);
-  $('#load').classList.add('on');
-  $('#loadText').textContent = text;
-  $('#loadText').className = cls || '';
-  $('#lbar').classList.toggle('busy', p === null);
-  $('#lbar').style.visibility = p === -1 ? 'hidden' : 'visible';
-  $('#lbarFill').style.width = p === null || p === -1 ? '' : p + '%';
+  document.body.classList.add('loading');
+  for (const t of $$('.ltext')) { t.textContent = text; t.className = 'ltext ' + (cls || ''); }
+  for (const b of $$('.lbar')) {
+    b.classList.toggle('busy', p === null);
+    b.style.visibility = p === -1 ? 'hidden' : '';
+    b.firstElementChild.style.width = p === null || p === -1 ? '' : p + '%';
+  }
 }
-function hideLoad(ms) { clearTimeout(loadHide); loadHide = setTimeout(() => $('#load').classList.remove('on'), ms); }
+function hideLoad(ms) { clearTimeout(loadHide); loadHide = setTimeout(() => document.body.classList.remove('loading'), ms); }
 function onLoad(m) {
   clearTimeout(loadWait);
   if (m.err) { showLoad('Не открылось: ' + m.err, 'bad', -1); hideLoad(5000); }
   else if (m.p >= 100) { showLoad('Открыто на телевизоре', 'good', 100); hideLoad(1500); }
-  else showLoad('Открывается на ТВ' + (m.host ? ' · ' + m.host : '') + '…', '', Math.max(m.p, 8));
+  else showLoad('Открывается на ТВ' + (m.host ? ' · ' + m.host : '') + '…', '', Math.max(m.p || 0, 8));
 }
-$('#go').onsubmit = e => {
-  e.preventDefault();
-  const u = $('#url').value.trim();
-  if (!u) return;
+function openUrl(u) {
   $('#url').blur();
   if (!ws || ws.readyState !== 1) { showLoad('Нет связи с телевизором', 'bad', -1); return hideLoad(4000); }
   send({ t: 'open', u });
-  navigator.vibrate?.(15);
+  buzz(15);
   showLoad('Отправляю на телевизор…', '', null);
   clearTimeout(loadWait);
   loadWait = setTimeout(() => { showLoad('Телевизор не ответил', 'bad', -1); hideLoad(4000); }, 5000);
-};
-$$('[data-key]').forEach(b => b.onclick = () => { send({ t: 'key', k: b.dataset.key }); navigator.vibrate?.(8); });
+}
+$('#linkTab').onsubmit = e => { e.preventDefault(); const u = $('#url').value.trim(); if (u) openUrl(u); };
+$('#urlClear').onclick = () => { $('#url').value = ''; $('#url').focus(); };
+function sendTab(tab) {
+  for (const b of $$('#sendSeg button')) b.classList.toggle('on', b.dataset.tab === tab);
+  $('#linkTab').classList.toggle('hidden', tab !== 'linkTab');
+  $('#textTab').classList.toggle('hidden', tab !== 'textTab');
+}
+// focus() inside the tap handler, so the phone keyboard opens right away
+$$('#sendSeg button').forEach(b => b.onclick = () => { sendTab(b.dataset.tab); $(b.dataset.tab === 'linkTab' ? '#url' : '#kb2').focus(); });
+$('#urlBtn').onclick = () => { sendTab('linkTab'); go('link'); $('#url').focus(); };
 
-// --- touchpad: one finger moves, tap clicks, two fingers scroll ---
+$$('[data-key]').forEach(b => b.onclick = () => pressKey(b.dataset.key));
+// holding OK works like holding OK on the TV remote: the page menu
+const okb = $('#okBtn');
+let okTimer = 0, okHeld = false;
+okb.addEventListener('pointerdown', () => { okHeld = false; okTimer = setTimeout(() => { okHeld = true; menu(); }, 600); });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) okb.addEventListener(ev, () => clearTimeout(okTimer));
+okb.onclick = () => { if (okHeld) okHeld = false; else pressKey('ok'); };
+okb.oncontextmenu = e => e.preventDefault();
+
+// --- touchpad: one finger moves, tap clicks, a long still press opens the page menu, two fingers scroll ---
 const surface = $('#surface');
 let g = null;
 const mid = t => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
 surface.addEventListener('touchstart', e => {
   e.preventDefault();
   const t = e.touches;
-  if (t.length === 1 && !g) g = { mode: 'move', x: t[0].clientX, y: t[0].clientY, moved: 0, at: Date.now() };
-  else if (t.length === 2 && g && g.mode === 'move') { const m = mid(t); g = { mode: 'scroll', x: m.x, y: m.y }; send({ t: 'drag', p: 0 }); }
+  if (t.length === 1 && !g) {
+    const s = g = { mode: 'move', x: t[0].clientX, y: t[0].clientY, moved: 0, at: Date.now() };
+    s.hold = setTimeout(() => { if (s.mode === 'move' && s.moved < 10) { s.mode = 'done'; menu(); } }, 700);
+  } else if (t.length === 2 && g && g.mode === 'move') { const m = mid(t); clearTimeout(g.hold); g = { mode: 'scroll', x: m.x, y: m.y, moved: 0 }; send({ t: 'drag', p: 0 }); }
 }, { passive: false });
 surface.addEventListener('touchmove', e => {
   e.preventDefault();
@@ -423,23 +895,63 @@ surface.addEventListener('touchmove', e => {
     const x = t[0].clientX, y = t[0].clientY, dx = x - g.x, dy = y - g.y;
     g.x = x; g.y = y; g.moved += Math.abs(dx) + Math.abs(dy);
     send({ t: 'move', x: dx, y: dy });
+    if (coachStep === 1 && (coachMoved += Math.abs(dx) + Math.abs(dy)) >= 60) coachDid(1);
   } else if (g.mode === 'scroll' && t.length >= 2) {
     const m = mid(t);
     send({ t: 'drag', p: 1, x: m.x - g.x, y: m.y - g.y });
+    g.moved += Math.abs(m.x - g.x) + Math.abs(m.y - g.y);
     g.x = m.x; g.y = m.y;
   }
 }, { passive: false });
 const touchEnd = e => {
   e.preventDefault();
   if (!g) return;
-  if (g.mode === 'scroll') { send({ t: 'drag', p: 2 }); g.mode = 'done'; }
+  if (g.mode === 'scroll') { send({ t: 'drag', p: 2 }); if (g.moved > 20) coachDid(3); g.mode = 'done'; }
   if (e.touches.length === 0) {
-    if (g.mode === 'move' && g.moved < 10 && Date.now() - g.at < 300) { send({ t: 'tap' }); navigator.vibrate?.(10); }
+    clearTimeout(g.hold);
+    if (g.mode === 'move' && g.moved < 10 && Date.now() - g.at < 300) { send({ t: 'tap' }); buzz(10); coachDid(2); }
     g = null;
   }
 };
 surface.addEventListener('touchend', touchEnd, { passive: false });
 surface.addEventListener('touchcancel', touchEnd, { passive: false });
+
+// --- first-run coach marks: each step completes on the real gesture, which still goes to the TV as usual ---
+const FINGER = (x, y) => `<circle cx="${x}" cy="${y}" r="24" fill="#D7FF3F" fill-opacity=".25"/><circle cx="${x}" cy="${y}" r="11" fill="#D7FF3F"/>`;
+const TRAIL = 'fill="none" stroke="#D7FF3F" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9"';
+const COACH = [
+  ['Проведите пальцем — на\u00a0телевизоре поедет курсор', 'Дальше покажем клик и прокрутку двумя пальцами.',
+    `<path d="M60 280C100 180 190 240 250 100" ${TRAIL}/>${FINGER(250, 100)}`],
+  ['Тапните — это клик на\u00a0телевизоре', 'Наведите курсор на ссылку и коснитесь тачпада.',
+    `<circle cx="173" cy="130" r="54" fill="none" stroke="#D7FF3F" stroke-opacity=".2" stroke-width="2"/><circle cx="173" cy="130" r="38" fill="none" stroke="#D7FF3F" stroke-opacity=".45" stroke-width="2"/>${FINGER(173, 130)}`],
+  ['Двумя пальцами — прокрутка страницы', 'Ведите вверх или вниз, как по экрану телефона.',
+    `<path d="M148 260V110M198 260V110" ${TRAIL}/>${FINGER(148, 110)}${FINGER(198, 110)}`],
+];
+let coachStep = 0, coachMoved = 0; // 0 = no hints showing
+function startCoach() {
+  coachStep = 1; coachMoved = 0;
+  setMode('pad');
+  document.body.classList.add('coach');
+  drawCoach();
+}
+function drawCoach() {
+  const [title, hint, art] = COACH[coachStep - 1];
+  $('#coachNum').textContent = `Подсказка ${coachStep} из ${COACH.length}`;
+  $$('.dots i').forEach((d, i) => d.classList.toggle('on', i === coachStep - 1));
+  $('#coachTitle').textContent = title;
+  $('#coachHint').textContent = hint;
+  $('#coachArt').innerHTML = art;
+  document.body.classList.add('coachcard');
+}
+function endCoach() { coachStep = 0; localStorage.divanCoach = 'done'; document.body.classList.remove('coach', 'coachcard'); }
+function coachDid(step) {
+  if (coachStep !== step) return;
+  buzz(20);
+  if (step === COACH.length) endCoach(); else { coachStep++; drawCoach(); }
+}
+$('#coachTry').onclick = () => document.body.classList.remove('coachcard');
+$('#coachSkip').onclick = endCoach;
+$('#coachAgain').onclick = () => { localStorage.removeItem('divanCoach'); back(); startCoach(); };
 
 // --- scroll strip for one thumb ---
 const strip = $('#strip');
@@ -454,23 +966,26 @@ strip.addEventListener('touchmove', e => {
 }, { passive: false });
 strip.addEventListener('touchend', e => { e.preventDefault(); sy = null; send({ t: 'drag', p: 2 }); }, { passive: false });
 
-// --- keyboard: whatever changes in the field is replayed on the TV as typed text and backspaces ---
-const kb = $('#kb');
+// --- keyboard: whatever changes in a live field (#kb on the remote, #kb2 on the Link screen) is replayed on the TV ---
+const kbs = $$('.live'), kb = $('#kb');
 let prev = '', autoKb = false, focusTimer = 0;
-function resetKb() { kb.value = Z; prev = ''; }
+function resetKb() { for (const k of kbs) k.value = Z; prev = ''; }
 resetKb();
-kb.addEventListener('input', () => {
-  const v = kb.value;
-  if (v === '') { send({ t: 'key', k: 'del' }); resetKb(); return; }
-  const cur = v.split(Z).join('');
-  let i = 0;
-  while (i < prev.length && i < cur.length && prev[i] === cur[i]) i++;
-  for (let n = prev.length - i; n > 0; n--) send({ t: 'key', k: 'del' });
-  if (cur.length > i) send({ t: 'text', s: cur.slice(i) });
-  prev = cur;
-  if (!v.startsWith(Z)) kb.value = Z + cur;
-});
-kb.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send({ t: 'key', k: 'enter' }); resetKb(); } });
+for (const f of kbs) {
+  f.addEventListener('focus', resetKb); // both fields share `prev`, so start clean in whichever one is used
+  f.addEventListener('input', () => {
+    const v = f.value;
+    if (v === '') { send({ t: 'key', k: 'del' }); resetKb(); return; }
+    const c = v.split(Z).join('');
+    let i = 0;
+    while (i < prev.length && i < c.length && prev[i] === c[i]) i++;
+    for (let n = prev.length - i; n > 0; n--) send({ t: 'key', k: 'del' });
+    if (c.length > i) send({ t: 'text', s: c.slice(i) });
+    prev = c;
+    if (!v.startsWith(Z)) f.value = Z + c;
+  });
+  f.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send({ t: 'key', k: 'enter' }); resetKb(); } });
+}
 function setKb(on) {
   document.body.classList.toggle('kb', on);
   if (on) resetKb(); else kb.blur();
@@ -481,14 +996,14 @@ function onFocus(editable) {
   clearTimeout(focusTimer);
   focusTimer = setTimeout(() => {
     document.body.classList.toggle('kbhint', editable);
-    if (editable && !document.body.classList.contains('kb')) { autoKb = true; setKb(true); navigator.vibrate?.(15); }
-    if (!editable && autoKb && document.activeElement !== kb) { autoKb = false; setKb(false); }
+    if (editable && !document.body.classList.contains('kb')) { autoKb = true; setKb(true); buzz(15); }
+    if (!editable && autoKb && !kbs.includes(document.activeElement)) { autoKb = false; setKb(false); }
   }, 150);
 }
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden && key && (!ws || ws.readyState > 1)) connect(); });
 
-$('#playBtn').innerHTML = ICON_PAUSE;
+drawPage();
 if (key) { show('app'); connect(); } else show('pair');
 </script>
 </body>

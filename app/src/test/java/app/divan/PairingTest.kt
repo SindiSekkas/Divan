@@ -10,7 +10,7 @@ class PairingTest {
 
     @Test
     fun urls() {
-        assertEquals("https://ya.ru", toUrl(" ya.ru "))
+        assertEquals("https://example.org", toUrl(" example.org "))
         assertEquals("https://кц.рф/путь", toUrl("кц.рф/путь"))
         assertEquals("http://a.b/c?d=1", toUrl("http://a.b/c?d=1"))
         assertTrue(toUrl("котики смешные").startsWith(search))
@@ -18,6 +18,16 @@ class PairingTest {
         assertTrue(toUrl("javascript:alert(1)").startsWith(search))
         assertTrue(toUrl("file:///etc/hosts").startsWith(search))
         assertTrue(toUrl("intent://x#Intent;end").startsWith(search))
+    }
+
+    @Test
+    fun searchEngines() {
+        assertEquals("https://www.bing.com/search?q=%D0%BA%D0%BE%D1%82", toUrl("кот", "bing"))
+        assertEquals("https://duckduckgo.com/?q=a+b", toUrl(" a b ", "ddg"))
+        assertEquals(search + "a", toUrl("a", "old")) // an engine divan no longer has → Google
+        assertEquals("https://example.org", toUrl("example.org", "ddg")) // addresses are never searched
+        assertEquals(null, asUrl("котики смешные"))
+        assertEquals("https://megogo.net", asUrl("megogo.net"))
     }
 
     @Test
@@ -39,5 +49,9 @@ class PairingTest {
         repeat(5) { assertFalse(p.check(null, "0000")) }
         assertFalse(p.check(null, "1234")) // locked after 5 misses
         assertTrue(p.check("secret", null)) // the QR key still works
+        p.renew()
+        assertFalse(p.check("secret", null)) // revoked: the old key is gone
+        assertTrue(p.check(p.key, null))
+        assertTrue(p.check(null, p.code)) // and the misses start over
     }
 }

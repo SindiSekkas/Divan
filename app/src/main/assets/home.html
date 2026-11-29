@@ -6,121 +6,836 @@
 <title>divan</title>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;family=Manrope:wght@400;500;600;700&amp;family=Unbounded:wght@400;500;600&amp;display=swap" rel="stylesheet">
 <style>
+:root{--acc:#D7FF3F}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#0D0E10;color:#F2F2EE;font-family:Manrope,system-ui,sans-serif;overflow:hidden}
-main{height:1080px;padding:64px 112px 72px;display:flex}
-.word,h1,.code span,.tiles i{font-family:Unbounded,sans-serif;font-weight:500}
-.word{font-size:40px;letter-spacing:-.02em}
-.word b{color:#D7FF3F;font-weight:500}
+button,input{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;text-align:left}
+:focus{outline:none}
+button:focus{outline:4px solid var(--acc);outline-offset:6px}
+[hidden]{display:none!important}
+p{margin:0}
+main{width:1920px;height:1080px;padding:72px 112px;display:flex;overflow:hidden}
+.word,h1,.code span,.tile i,.clock,.pt,.wcard h2,.steps b{font-family:Unbounded,sans-serif;font-weight:500}
+.word{font-size:40px;letter-spacing:-.02em;line-height:1}
+.word b{color:var(--acc);font-weight:500}
 h1{margin:0;font-size:96px;line-height:1.04;letter-spacing:-.035em}
-h2{margin:0 0 24px;font-size:24px;font-weight:600;color:#8C919A}
-p{margin:0;font-size:30px;line-height:1.45;color:#A3A7AE;max-width:780px}
-.chips{display:flex;align-items:center;gap:16px}
-.chip{height:56px;padding:0 24px 0 22px;border-radius:28px;background:#17191C;display:flex;align-items:center;gap:14px;font-size:22px;font-weight:500}
-.dot{width:12px;height:12px;border-radius:6px;background:#D7FF3F}
-.addr{font-size:24px;color:#A3A7AE}
-.addr b{font-family:'JetBrains Mono',monospace;font-weight:400;color:#F2F2EE}
-.pair{gap:120px}
-.pair .left{flex:1;display:flex;flex-direction:column;justify-content:space-between}
-.card{width:720px;flex:none;border-radius:48px;background:#17191C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px}
-.qr{width:464px;height:464px;padding:32px;border-radius:32px;background:#F2F2EE}
+h2{margin:0;font-size:24px;font-weight:600;color:#8C919A}
+.url{font-family:'JetBrains Mono',monospace;color:#F2F2EE}
+.qr{flex:none;background:#F2F2EE}
+.qr svg{display:block;width:100%;height:100%}
 .code{display:flex;gap:16px}
-.code span{width:96px;height:112px;border-radius:20px;background:#202328;display:flex;align-items:center;justify-content:center;font-size:56px}
-.go{flex-direction:column}
-.top{display:flex;align-items:center;justify-content:space-between;height:56px}
-.right{display:flex;align-items:center;gap:36px}
-.clock{font:400 36px Unbounded,sans-serif;font-variant-numeric:tabular-nums}
-a{outline:none;transition:transform .12s}
-a:focus,a:hover{outline:4px solid #D7FF3F;outline-offset:6px;transform:scale(1.04)}
-.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:32px}
-.tiles a{height:176px;padding:24px;border-radius:24px;background:#17191C;color:#F2F2EE;text-decoration:none;display:flex;flex-direction:column;justify-content:space-between;font-size:24px;font-weight:600}
-.tiles i{font-style:normal;font-size:48px;line-height:1}
-.tiles small,.recent small{display:block;margin-top:4px;font-size:18px;font-weight:400;color:#8C919A}
-.recent{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
-.recent a{height:128px;padding:24px;border-radius:24px;background:#141518;color:#F2F2EE;text-decoration:none;display:flex;flex-direction:column;justify-content:space-between}
-.recent b{font-size:24px;font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-body.on .pair,body:not(.on) .go{display:none}
+.code span{width:96px;height:112px;border-radius:20px;background:#202328;display:grid;place-items:center;font-size:56px}
+.code.sm{gap:10px}
+.code.sm span{width:56px;height:68px;border-radius:16px;font-size:32px}
+.sw{width:72px;height:40px;flex:none;padding:4px;border-radius:20px;background:#2A2D33;display:flex}
+.sw::after{content:'';width:32px;height:32px;border-radius:16px;background:#8C919A}
+.sw.on{background:var(--acc);justify-content:flex-end}
+.sw.on::after{background:#0D0E10}
+.pri{height:80px;border-radius:40px;background:var(--acc);color:#0D0E10;font-size:24px;font-weight:700;text-align:center}
+.sec{height:80px;padding:0 34px;border-radius:40px;background:#202328;font-size:22px;font-weight:600;text-align:center}
+.field{width:100%;height:72px;padding:0 28px;border-radius:36px;background:#1B1D21;border:2px solid #2A2D33;font-size:23px}
+.field:focus{outline:4px solid var(--acc);outline-offset:4px}
+.field::placeholder{color:#8C919A}
+
+/* welcome and pair: text on the left, card on the right */
+.split{gap:120px}
+.left{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+.lead{display:flex;flex-direction:column;gap:40px}
+.lead p{max-width:780px;font-size:30px;line-height:1.45;color:#A3A7AE}
+.dots{display:flex;align-items:center;gap:12px;font-size:22px;color:#8C919A}
+.dots i{width:8px;height:8px;border-radius:4px;background:#2A2D33}
+.dots i.on{width:36px;background:var(--acc)}
+.wcard{width:760px;flex:none;padding:52px 56px;border-radius:48px;background:#17191C;display:flex;flex-direction:column;gap:22px}
+.wcard h2{margin:0 0 6px;font-size:34px;color:#F2F2EE}
+.q{display:flex;flex-direction:column;gap:12px;font-size:22px;font-weight:600}
+.seg{height:68px;padding:6px;border-radius:34px;background:#0D0E10;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg span{border-radius:28px;display:grid;place-items:center;font-size:21px;font-weight:600;color:#A3A7AE}
+.seg [aria-checked=true]{background:#2A2D33;color:#F2F2EE;font-weight:700}
+.seg:focus{outline:none}
+.seg:focus [aria-checked=true]{outline:4px solid var(--acc);outline-offset:2px}
+.opt{padding:22px 26px;border-radius:24px;background:#1B1D21;display:flex;align-items:center;gap:20px}
+button.opt:focus{background:#202328;outline-offset:4px}
+.tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.tx b{font-size:22px;font-weight:600}
+.tx small{font-size:18px;line-height:1.45;color:#8C919A}
+.qr.sm{width:148px;height:148px;padding:12px;border-radius:16px}
+.btns{margin-top:auto;display:flex;gap:14px}
+.btns .pri{flex:1}
+.steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:22px}
+.steps li{display:flex;align-items:center;gap:24px;font-size:28px}
+.steps b{width:56px;height:56px;flex:none;border-radius:28px;border:2px solid #2A2D33;display:grid;place-items:center;font-size:22px}
+.wait{display:flex;align-items:center;gap:18px;font-size:24px;color:#A3A7AE}
+.pulse{width:14px;height:14px;border-radius:7px;background:var(--acc);animation:pulse 1.6s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(215,255,63,.55)}100%{box-shadow:0 0 0 20px rgba(215,255,63,0)}}
+#noPhone{margin-left:auto;height:72px;color:#F2F2EE}
+.card{width:720px;flex:none;padding:64px;border-radius:48px;background:#17191C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:48px}
+.qr.big{width:464px;height:464px;padding:32px;border-radius:32px}
+.addr{display:flex;flex-direction:column;align-items:center;gap:20px}
+.addr>span{font-size:22px;color:#A3A7AE}
+
+/* go: the main screen */
+#go{flex-direction:column;padding:64px 112px 80px}
+.top{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between}
+.bar{display:flex;align-items:center;gap:16px}
+#chips{display:flex;gap:16px}
+.chip{height:56px;padding:0 24px 0 22px;border-radius:28px;background:#17191C;display:flex;align-items:center;gap:14px;font-size:22px;font-weight:500;white-space:nowrap}
+.chip.ic{padding-left:20px;gap:12px}
+.chip:focus,.chip[aria-expanded=true]{background:#202328;outline:4px solid var(--acc);outline-offset:6px}
+.dot{width:12px;height:12px;flex:none;border-radius:6px;background:var(--acc)}
+.dot.off{background:#5E636B}
+#gear{width:56px;height:56px;border-radius:28px;background:#17191C;display:grid;place-items:center}
+#gear:focus{background:#202328}
+.clock{margin-left:20px;font-size:36px;font-weight:400;font-variant-numeric:tabular-nums}
+.hero{margin-top:72px;display:flex;flex-direction:column;gap:28px}
+.hero h1{font-size:76px;line-height:1.05;letter-spacing:-.03em}
+.search{width:1320px;height:96px;padding:0 16px 0 36px;border-radius:48px;background:#17191C;border:2px solid #2A2D33;display:flex;align-items:center;gap:20px}
+.search:focus-within{background:#1B1D21;outline:4px solid var(--acc);outline-offset:4px}
+.search input{flex:1;min-width:0;height:100%;font-size:28px}
+.search input::placeholder{color:#8C919A}
+.remote{height:64px;flex:none;padding:0 26px 0 22px;border-radius:32px;background:#202328;display:flex;align-items:center;gap:12px;font-size:22px;font-weight:500;white-space:nowrap}
+.remote .url{color:var(--acc)}
+.favs{margin-top:80px;display:flex;flex-direction:column;gap:24px}
+/* one row of 256 px tiles; more than six scroll sideways. The padding keeps the focus ring inside the clip. */
+.tiles{display:grid;grid-auto-flow:column;grid-auto-columns:256px;gap:32px;overflow:hidden;padding:16px;margin:-16px}
+.tile{height:176px;padding:24px;border-radius:24px;background:#17191C;display:flex;flex-direction:column;justify-content:space-between;scroll-margin:16px;transition:transform .12s}
+.tile i{font-style:normal;font-size:48px;line-height:1}
+.tile b,.rc b{display:block;font-size:24px;font-weight:600}
+.tile b,.tile small,.rc small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile small{display:block;margin-top:4px;font-size:18px;color:#8C919A}
+.tile.add{background:transparent;border:2px dashed #2A2D33;color:#8C919A}
+.tile.add b{color:#F2F2EE}
+.tile:focus,.rc:focus{background:#202328;transform:scale(1.04)}
+.recent{margin-top:64px;display:flex;flex-direction:column;gap:24px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+.rc{min-width:0;padding:16px;border-radius:24px;background:#141518;display:flex;align-items:center;gap:24px;transition:transform .12s}
+.rc>span:last-child{min-width:0}
+.th{position:relative;width:224px;height:126px;flex:none;border-radius:14px;overflow:hidden;background:#1B1D21;display:grid;place-items:center;font:500 44px Unbounded,sans-serif;color:#5E636B}
+.th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.th u{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(13,14,16,.55)}
+.th u i{display:block;height:100%;background:var(--acc)}
+.rc b{line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rc small{display:block;margin-top:8px;font-size:19px;color:#8C919A}
+
+/* popovers under the chips */
+body.popped #go>:not(.top){opacity:.35}
+.pop{position:absolute;right:112px;top:156px;width:680px;max-height:900px;overflow-y:auto;padding:44px 48px 36px;border-radius:36px;background:#141518;border:1px solid #2A2D33;box-shadow:0 40px 120px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:26px}
+.pop::-webkit-scrollbar{display:none}
+.pop>*{flex:none}
+.ph{display:flex;flex-direction:column;gap:10px}
+.pt{margin:0;font-size:40px;letter-spacing:-.02em;color:#F2F2EE}
+.ph p{font-size:21px;line-height:1.45;color:#A3A7AE}
+.grp{display:flex;flex-direction:column;gap:10px}
+.gl{font-size:19px;font-weight:600;color:#8C919A}
+.phone{padding:18px 22px;border-radius:22px;background:#1B1D21;display:flex;align-items:center;gap:18px}
+.phone>span:first-child{width:52px;height:52px;border-radius:16px;background:#202328;display:grid;place-items:center}
+.phone b{font-size:24px}
+.phone.none{font-size:21px;color:#8C919A}
+.addone{padding:22px;border-radius:22px;background:#1B1D21;display:flex;align-items:center;gap:26px}
+.qr.md{width:188px;height:188px;padding:14px;border-radius:18px}
+.addone>div:last-child{display:flex;flex-direction:column;gap:12px}
+.addone>div:last-child>span:first-child{font-size:21px;line-height:1.4}
+.addone>div:last-child>span:nth-child(2){font-size:17px;color:#A3A7AE}
+.out{height:68px;border:2px solid #2A2D33;border-radius:34px;color:#FF8A5C;font-size:21px;font-weight:600;text-align:center}
+.note{font-size:16px;line-height:1.45;color:#8C919A;text-align:center}
+.hint{font-size:17px;color:#8C919A}
+.radios{display:flex;flex-direction:column;gap:10px}
+.radio{height:78px;flex:none;padding:0 22px;border-radius:20px;background:#1B1D21;display:flex;align-items:center;gap:18px}
+.radio:focus{background:#202328;outline-offset:4px}
+.radio>i{width:24px;height:24px;flex:none;border-radius:12px;border:2px solid #5E636B}
+.radio[aria-checked=true]>i{border:7px solid var(--acc)}
+.radio .tx{gap:2px}
+.radio b{font-size:23px}
+.radio small{font-size:17px;line-height:1.3}
+.radio em{font-style:normal;font-size:17px;font-weight:600;color:var(--acc)}
+.status{display:flex;align-items:center;gap:12px;font-size:19px;color:#A3A7AE}
+.status i{width:26px;height:26px;flex:none;border-radius:13px;background:var(--acc);color:#0D0E10;display:grid;place-items:center;font-style:normal;font-size:16px;font-weight:700}
+.status.bad i{background:#FF8A5C}
+.status.wait i{background:#2A2D33}
+.wbtn{height:64px;border-radius:32px;background:#202328;font-size:21px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px}
+#addForm{display:flex;flex-direction:column;gap:16px}
+#addForm .pri{height:72px;border-radius:36px;font-size:22px}
+/* tutorial: three steps and the cheat sheet */
+#tut{flex-direction:column;padding:64px 112px}
+.t-top{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between}
+#tHint{font-size:21px;color:#8C919A}
+.eyebrow{font-size:22px;font-weight:700;letter-spacing:.04em;color:var(--acc)}
+#tut h1{font-size:60px;line-height:1.08;letter-spacing:-.03em}
+.t-split{margin-top:40px;flex:1;min-height:0;display:flex;gap:72px}
+.t-col{flex:1;min-height:0;display:flex;flex-direction:column}
+.t-left{width:640px;flex:none;display:flex;flex-direction:column;gap:24px}
+.t-art{position:relative;flex:1;min-width:0}
+.tc{padding:24px 28px;border-radius:28px;background:#141518;display:flex;flex-direction:column;gap:14px}
+.tc>b{font-size:24px;font-weight:700}
+.tr{display:flex;align-items:center;gap:18px;font-size:21px;color:#C9CCD1}
+.tk{width:132px;flex:none;display:flex;gap:4px}
+.tk.ph{font-size:18px;font-weight:700;color:var(--acc)}
+.kc{width:40px;height:40px;flex:none;border-radius:11px;background:#202328;display:grid;place-items:center;font-style:normal;font-size:15px;color:#F2F2EE}
+.kc.w{width:auto;padding:0 14px;font-weight:700}
+.kc.ok{font-family:Unbounded,sans-serif;font-size:14px;font-weight:600}
+.figs{margin-top:48px;display:flex;align-items:flex-start;gap:22px}
+.t-chips{margin-top:36px;display:flex;gap:14px}
+.t-chips span{height:56px;padding:0 22px;border-radius:28px;background:#141518;display:flex;align-items:center;gap:12px;font-size:20px}
+.t-chips b{font-weight:700;color:var(--acc)}
+.t-chips b.ok{font-family:Unbounded,sans-serif;font-size:14px;font-weight:600}
+.frame{position:absolute;left:0;top:24px;width:900px;height:506px;border-radius:26px;border:10px solid #1B1D21;background:#F6F4EF;overflow:hidden}
+/* page menu drawn at its real size, then shrunk to fit the frame */
+.mbar{position:absolute;left:24px;top:20px;width:1387px;height:96px;padding:0 16px 0 32px;border-radius:48px;background:#141518;border:1px solid #2A2D33;display:flex;align-items:center;gap:18px;transform:scale(.6);transform-origin:0 0}
+.mchip{height:64px;padding:0 26px;border-radius:32px;background:#202328;display:flex;align-items:center;font-size:21px;font-weight:600;color:#A3A7AE}
+.dock{position:absolute;left:50%;bottom:24px;padding:28px 36px;border-radius:44px;background:#141518;border:1px solid #2A2D33;display:flex;align-items:flex-start;gap:18px;transform:translateX(-50%) scale(.6);transform-origin:50% 100%}
+.dock>span{width:132px;display:flex;flex-direction:column;align-items:center;gap:12px;font-size:20px;font-weight:600;white-space:nowrap}
+.dock i{width:96px;height:96px;border-radius:48px;background:#202328;display:grid;place-items:center;font-style:normal}
+.dock .on{font-weight:700;color:var(--acc)}
+.dock .on i{background:var(--acc);color:#0D0E10;outline:4px solid var(--acc);outline-offset:6px}
+.dock .zoom{width:230px}
+.dock .zoom i{width:auto;padding:0 30px;border-radius:48px;display:flex;gap:28px;font-size:36px}
+.dock .zoom b{font-size:24px;font-weight:700}
+.t-sub{margin-top:16px;font-size:26px;color:#A3A7AE}
+.cheat{margin-top:44px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+.cheat section{padding:32px 36px;border-radius:32px;background:#141518;display:flex;flex-direction:column;gap:18px}
+.cheat h3{margin:0 0 4px;display:flex;align-items:center;gap:14px;font-size:28px;font-weight:700}
+.cheat .tr{gap:20px;font-size:23px;color:#F2F2EE}
+.cheat .tk{width:150px;gap:6px}
+.cheat .kc{width:44px;height:44px;border-radius:12px;font-size:18px}
+.cheat .kc.w{width:auto;padding:0 16px;font-size:17px}
+.cheat .kc.ok{font-size:16px}
+.t-end{margin-top:auto;display:flex;gap:16px}
+#tGo{height:88px;padding:0 56px;border-radius:44px;font-size:26px}
+#tAgain{height:88px;padding:0 40px;border-radius:44px;font-size:24px}
+.t-foot{margin-top:32px;flex:none;display:flex;align-items:center;gap:40px}
+.prog{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.prog>span{display:flex;flex-direction:column;gap:10px;font-size:20px;font-weight:600;color:#8C919A}
+.prog i{height:6px;border-radius:3px;background:#2A2D33}
+.prog .on i{background:var(--acc)}
+.prog .cur{font-weight:700;color:#F2F2EE}
+#tNext{height:80px;padding:0 16px 0 40px;border-radius:40px;background:var(--acc);color:#0D0E10;font-size:24px;font-weight:700;display:flex;align-items:center;gap:16px}
+#tNext b{height:48px;min-width:56px;padding:0 12px;border-radius:24px;background:#0D0E10;color:var(--acc);font-family:Unbounded,sans-serif;font-size:17px;font-weight:600;display:grid;place-items:center}
 </style>
 </head>
 <body>
-<main class="pair">
+
+<main id="welcome" class="split" hidden>
   <section class="left">
     <div class="word">divan<b>.</b></div>
-    <div style="display:flex;flex-direction:column;gap:40px">
-      <h1>Телефон —<br>это пульт</h1>
-      <p>Наведите камеру телефона на QR-код. Телефон должен быть в той же Wi‑Fi сети, что и телевизор.</p>
+    <div class="lead">
+      <h1>Привет!<br>Это divan</h1>
+      <p style="max-width:760px">Браузер для телевизора. Удобнее всего с телефоном вместо пульта — но и обычным пультом всё работает.</p>
     </div>
-    <div class="chips"><span class="chip"><span class="dot"></span>Ждём телефон…</span></div>
+    <span class="dots"><i class="on"></i><i></i>Быстрая настройка · всё можно поменять потом в настройках</span>
+  </section>
+  <section class="wcard">
+    <h2>Пара вопросов</h2>
+    <div class="q">Где искать, если ввели не адрес
+      <button type="button" class="seg" id="wSearch" role="radiogroup" aria-label="Поиск"></button>
+    </div>
+    <button type="button" class="opt" id="wAds"><span class="tx"><b>Блокировать рекламу</b><small>DNS AdGuard — только в браузере</small></span><span class="sw"></span></button>
+    <div class="opt" style="gap:24px"><div class="qr sm"></div><span class="tx" style="gap:8px"><b>Телефон как пульт</b><small>Наведите камеру — тачпад, клавиатура и ссылки с дивана. Можно позже.</small></span></div>
+    <div class="btns"><button type="button" class="pri" id="wStart">Начать</button><button type="button" class="sec" id="wSkip">Пропустить</button></div>
+  </section>
+</main>
+
+<main id="pair" class="split" hidden>
+  <section class="left">
+    <div class="word">divan<b>.</b></div>
+    <div class="lead" style="gap:44px">
+      <h1>Телефон —<br>это пульт</h1>
+      <p>Мышь, клавиатура и ссылки — прямо с дивана. Ставить ничего не нужно: пульт открывается в браузере телефона.</p>
+      <ol class="steps">
+        <li><b>1</b>Подключите телефон к той же Wi‑Fi сети</li>
+        <li><b>2</b>Наведите камеру на QR-код</li>
+        <li><b>3</b>Добавьте пульт на экран «Домой» — в следующий раз без QR</li>
+      </ol>
+    </div>
+    <div class="wait"><span class="pulse"></span>Ждём телефон…<button type="button" class="sec" id="noPhone">Без телефона →</button></div>
   </section>
   <section class="card">
-    <div class="qr"><svg viewBox="0 0 {{QRN}} {{QRN}}" width="400" height="400" shape-rendering="crispEdges" aria-label="QR-код пульта"><path d="{{QR}}" fill="#0D0E10"></path></svg></div>
-    <div class="addr">или откройте <b>{{URL}}</b> и введите код</div>
-    <div class="code">{{CODE_BOXES}}</div>
+    <div class="qr big"></div>
+    <div class="addr"><span>или откройте <span class="url"></span> и введите код</span><div class="code"></div></div>
   </section>
 </main>
-<main class="go">
-  <div class="top">
+
+<main id="go" hidden>
+  <header class="top">
     <div class="word">divan<b>.</b></div>
-    <div class="right"><div class="chips" id="chips"></div><span class="clock" id="clock"></span></div>
-  </div>
-  <h1 style="margin-top:72px;font-size:76px;letter-spacing:-.03em">Куда пойдём?</h1>
-  <p style="margin-top:20px">Отправьте ссылку с телефона или выберите сайт стрелками пульта.</p>
-  <h2 style="margin-top:56px">Избранное</h2>
-  <nav class="tiles">
-    <a href="https://www.youtube.com"><i style="color:#FF8A5C">Y</i><span>YouTube<small>youtube.com</small></span></a>
-    <a href="https://www.kinopoisk.ru"><i style="color:#FFB347">К</i><span>Кинопоиск<small>kinopoisk.ru</small></span></a>
-    <a href="https://www.twitch.tv"><i style="color:#B9A3FF">T</i><span>Twitch<small>twitch.tv</small></span></a>
-    <a href="https://vkvideo.ru"><i style="color:#7CB8FF">V</i><span>VK Видео<small>vkvideo.ru</small></span></a>
-    <a href="https://rutube.ru"><i style="color:#FF8FC7">R</i><span>Rutube<small>rutube.ru</small></span></a>
-    <a href="https://ru.wikipedia.org"><i>W</i><span>Википедия<small>wikipedia.org</small></span></a>
-  </nav>
-  <div style="margin-top:48px">{{RECENT}}</div>
-  <div class="addr" style="margin-top:auto">Ещё один телефон: <b>{{URL}}</b>, код {{CODE}}</div>
+    <div class="bar">
+      <span id="chips"></span>
+      <button type="button" id="gear" aria-label="Настройки"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></button>
+      <span class="clock" id="clock"></span>
+    </div>
+  </header>
+  <section class="hero">
+    <h1>Куда пойдём?</h1>
+    <form class="search" id="searchForm" data-box autocomplete="off">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#8C919A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" type="text" inputmode="url" enterkeyhint="go" autocapitalize="off" spellcheck="false" placeholder="Отправьте ссылку с телефона или начните печатать" aria-label="Адрес или поиск">
+      <span class="remote"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>Пульт: <span class="url"></span></span>
+    </form>
+  </section>
+  <section class="favs"><h2>Избранное</h2><div class="tiles" id="tiles"></div></section>
+  <section class="recent" id="recent"><h2>Продолжить</h2><div class="cards" id="cards"></div></section>
 </main>
+
+<main id="tut" hidden>
+  <header class="t-top"><div class="word">divan<b>.</b></div><span id="tHint">Назад — пропустить обучение</span><span id="tDone" class="eyebrow">ОБУЧЕНИЕ ПРОЙДЕНО</span></header>
+
+  <div class="t-split" data-step="1">
+    <section class="t-left">
+      <span class="eyebrow">ШАГ 1 ИЗ 3 · НАВИГАЦИЯ</span>
+      <h1>Как ходить по&nbsp;сайтам</h1>
+      <div class="tc"><b>Пультом телевизора</b>
+        <span class="tr"><span class="tk"><i class="kc">◀</i><i class="kc">▲</i><i class="kc">▶</i></span>двигают курсор</span>
+        <span class="tr"><span class="tk"><i class="kc w ok">OK</i></span>нажать на ссылку или кнопку</span>
+        <span class="tr"><span class="tk"><i class="kc w">▼ у края</i></span>листает страницу</span>
+        <span class="tr"><span class="tk"><i class="kc w">Назад</i></span>на прошлую страницу</span>
+      </div>
+      <div class="tc"><b>Телефоном</b>
+        <span class="tr"><span class="tk ph">1 палец</span>курсор, тап — нажать</span>
+        <span class="tr"><span class="tk ph">2 пальца</span>листать, с инерцией</span>
+        <span class="tr"><span class="tk ph">Строка</span>адрес или поиск — сразу на ТВ</span>
+      </div>
+    </section>
+    <section class="t-art" aria-hidden="true">
+      <div aria-hidden="true" style="position: absolute; left: 0; top: 24px; width: 900px; height: 506px; box-sizing: border-box; border-radius: 26px; border: 10px solid #1B1D21; background: #F6F4EF; overflow: hidden">
+        <div style="position: absolute; left: 50%; top: 16px; transform: translateX(-50%); height: 34px; box-sizing: border-box; padding: 0 16px; border-radius: 17px; background: rgba(13,14,16,0.92); display: flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #F2F2EE; white-space: nowrap">dlinno.media<span style="color: #8C919A">/helsinki-winter</span></div>
+        <div style="position: absolute; left: 150px; top: 76px; width: 560px; display: flex; flex-direction: column; gap: 14px">
+          <span style="height: 22px; width: 90%; border-radius: 6px; background: #1B1B1B"></span>
+          <span style="height: 22px; width: 60%; border-radius: 6px; background: #1B1B1B"></span>
+          <span style="margin-top: 10px; height: 11px; width: 100%; border-radius: 4px; background: #CFCBC2"></span>
+          <span style="height: 11px; width: 96%; border-radius: 4px; background: #CFCBC2"></span>
+          <span style="display: flex; gap: 8px; align-items: center"><span style="height: 11px; width: 38%; border-radius: 4px; background: #CFCBC2"></span><span style="height: 16px; width: 30%; border-radius: 4px; background: rgba(215,255,63,.7)"></span><span style="height: 11px; width: 24%; border-radius: 4px; background: #CFCBC2"></span></span>
+          <span style="height: 11px; width: 88%; border-radius: 4px; background: #CFCBC2"></span>
+          <span style="margin-top: 8px; height: 150px; width: 100%; border-radius: 8px; background: #2B2838"></span>
+        </div>
+        <span style="position: absolute; left: 418px; top: 198px; width: 40px; height: 40px; box-sizing: border-box; border-radius: 20px; border: 4px solid #D7FF3F; box-shadow: 0 0 0 2px rgba(13,14,16,0.8), inset 0 0 0 2px rgba(13,14,16,0.8); display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 4px; background: #D7FF3F"></span></span>
+        <svg style="position: absolute; left: 0; top: 0" width="880" height="486" viewBox="0 0 880 486"><path d="M260 360 C 300 300, 360 280, 410 232" fill="none" stroke="#0D0E10" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 8"></path></svg>
+        <span style="position: absolute; right: 14px; top: 70px; width: 6px; height: 340px; border-radius: 3px; background: rgba(13,14,16,0.12)"><span style="position: absolute; left: 0; top: 90px; width: 6px; height: 70px; border-radius: 3px; background: #0D0E10"></span></span>
+      </div>
+
+      <div aria-hidden="true" style="position: absolute; left: 700px; top: 330px; width: 220px; height: 440px; box-sizing: border-box; padding: 14px 12px; border-radius: 34px; border: 6px solid #2A2D33; background: #0D0E10; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 30px 80px rgba(0,0,0,0.6)">
+        <span style="height: 24px; border-radius: 12px; background: #17191C"></span>
+        <span style="position: relative; flex: 1; border-radius: 18px; border: 1px solid #22252A; background-color: #141518; background-image: radial-gradient(#25282E 1px, transparent 1.2px); background-size: 12px 12px">
+          <svg style="position: absolute; left: 0; top: 0" width="184" height="300" viewBox="0 0 184 300"><path d="M40 230 C 70 170, 110 200, 140 110" fill="none" stroke="#D7FF3F" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 8"></path></svg>
+          <span style="position: absolute; left: 128px; top: 98px; width: 26px; height: 26px; border-radius: 13px; background: rgba(215,255,63,.3); display: grid; place-items: center"><span style="width: 12px; height: 12px; border-radius: 6px; background: #D7FF3F"></span></span>
+        </span>
+        <span style="height: 40px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px"><span style="border-radius: 10px; background: #17191C"></span><span style="border-radius: 10px; background: #17191C"></span><span style="border-radius: 10px; background: #17191C"></span><span style="border-radius: 10px; background: #17191C"></span></span>
+      </div>
+      <span style="position: absolute; left: 480px; top: 600px; width: 200px; font-size: 19px; line-height: 1.4; color: #8C919A; text-align: right">палец на телефоне — курсор на&nbsp;ТВ</span>
+    </section>
+  </div>
+
+  <div class="t-col" data-step="2">
+    <span class="eyebrow" style="margin-top:40px">ШАГ 2 ИЗ 3 · ВИДЕО</span>
+    <h1 style="margin-top:16px">Видео — во весь экран одной кнопкой</h1>
+    <div class="figs" aria-hidden="true"><figure style="margin: 0; width: 520px; display: flex; flex-direction: column; gap: 18px">
+      <div aria-hidden="true" style="position: relative; height: 292px; box-sizing: border-box; border-radius: 22px; border: 8px solid #1B1D21; background: #ECEAE4; overflow: hidden">
+        <span style="position: absolute; left: 24px; top: 16px; width: 80px; height: 12px; border-radius: 4px; background: #17171A"></span>
+        <span style="position: absolute; left: 92px; top: 46px; width: 320px; height: 180px; border-radius: 8px; overflow: hidden; background: #20404F">
+          <svg viewBox="0 0 160 90" width="320" height="180" preserveAspectRatio="xMidYMid slice"><rect width="160" height="90" fill="#22404F"></rect><circle cx="118" cy="26" r="9" fill="#F4D58D"></circle><path d="M0 70 L38 36 L62 56 L92 22 L126 60 L160 44 L160 90 L0 90Z" fill="#35677D"></path><path d="M0 80 L30 62 L58 76 L96 56 L132 78 L160 68 L160 90 L0 90Z" fill="#173644"></path></svg>
+        </span>
+        <span style="position: absolute; left: 82px; top: 36px; width: 26px; height: 26px; box-sizing: border-box; border-top: 4px solid #D7FF3F; border-left: 4px solid #D7FF3F; border-top-left-radius: 10px"></span>
+        <span style="position: absolute; left: 396px; top: 36px; width: 26px; height: 26px; box-sizing: border-box; border-top: 4px solid #D7FF3F; border-right: 4px solid #D7FF3F; border-top-right-radius: 10px"></span>
+        <span style="position: absolute; left: 82px; top: 210px; width: 26px; height: 26px; box-sizing: border-box; border-bottom: 4px solid #D7FF3F; border-left: 4px solid #D7FF3F; border-bottom-left-radius: 10px"></span>
+        <span style="position: absolute; left: 396px; top: 210px; width: 26px; height: 26px; box-sizing: border-box; border-bottom: 4px solid #D7FF3F; border-right: 4px solid #D7FF3F; border-bottom-right-radius: 10px"></span>
+        <span style="position: absolute; left: 102px; top: 56px; height: 22px; box-sizing: border-box; padding: 0 10px; border-radius: 11px; background: #0D0E10; color: #D7FF3F; font-size: 12px; font-weight: 700; display: flex; align-items: center">Видео · 1080p</span>
+      </div>
+      <figcaption style="display: flex; gap: 14px; font-size: 22px; line-height: 1.4"><span style="width: 36px; height: 36px; flex: none; border-radius: 18px; background: #202328; display: grid; place-items: center; font-family: Unbounded, sans-serif; font-size: 15px">1</span>На странице заиграло видео — divan его замечает</figcaption>
+    </figure>
+
+    <svg aria-hidden="true" style="margin-top: 130px; flex: none" width="40" height="32" viewBox="0 0 40 32" fill="none" stroke="#5E636B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h30M24 6l10 10-10 10"></path></svg>
+
+    <figure style="margin: 0; width: 520px; display: flex; flex-direction: column; gap: 18px">
+      <div aria-hidden="true" style="position: relative; height: 292px; box-sizing: border-box; border-radius: 22px; border: 8px solid #1B1D21; background: #ECEAE4; overflow: hidden">
+        <span style="position: absolute; left: 92px; top: 46px; width: 320px; height: 180px; border-radius: 8px; overflow: hidden; background: #20404F">
+          <svg viewBox="0 0 160 90" width="320" height="180" preserveAspectRatio="xMidYMid slice"><rect width="160" height="90" fill="#22404F"></rect><circle cx="118" cy="26" r="9" fill="#F4D58D"></circle><path d="M0 70 L38 36 L62 56 L92 22 L126 60 L160 44 L160 90 L0 90Z" fill="#35677D"></path><path d="M0 80 L30 62 L58 76 L96 56 L132 78 L160 68 L160 90 L0 90Z" fill="#173644"></path></svg>
+        </span>
+        <span style="position: absolute; inset: 0; background: rgba(13,14,16,0.55)"></span>
+        <span style="position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 420px; height: 76px; box-sizing: border-box; padding: 0 12px 0 16px; border-radius: 22px; background: #17191C; border: 1px solid #2A2D33; display: flex; align-items: center; gap: 12px">
+          <span style="width: 40px; height: 40px; flex: none; border-radius: 13px; background: #D7FF3F; color: #0D0E10; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"></path></svg></span>
+          <span style="flex: 1; font-size: 15px; font-weight: 700">Открыть во весь экран?</span>
+          <span style="height: 44px; box-sizing: border-box; padding: 0 8px 0 16px; border-radius: 22px; background: #D7FF3F; color: #0D0E10; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; outline: 3px solid #D7FF3F; outline-offset: 3px">Во весь экран<span style="height: 28px; box-sizing: border-box; padding: 0 8px; border-radius: 14px; background: #0D0E10; color: #D7FF3F; font-family: Unbounded, sans-serif; font-size: 10px; font-weight: 600; display: grid; place-items: center">OK</span></span>
+        </span>
+      </div>
+      <figcaption style="display: flex; gap: 14px; font-size: 22px; line-height: 1.4"><span style="width: 36px; height: 36px; flex: none; border-radius: 18px; background: #202328; display: grid; place-items: center; font-family: Unbounded, sans-serif; font-size: 15px">2</span>Он предлагает открыть во весь экран — жмёте OK</figcaption>
+    </figure>
+
+    <svg aria-hidden="true" style="margin-top: 130px; flex: none" width="40" height="32" viewBox="0 0 40 32" fill="none" stroke="#5E636B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h30M24 6l10 10-10 10"></path></svg>
+
+    <figure style="margin: 0; width: 520px; display: flex; flex-direction: column; gap: 18px">
+      <div aria-hidden="true" style="position: relative; height: 292px; box-sizing: border-box; border-radius: 22px; border: 8px solid #1B1D21; background: #20404F; overflow: visible">
+        <span style="position: absolute; inset: 0; border-radius: 14px; overflow: hidden">
+          <svg viewBox="0 0 160 90" width="504" height="276" preserveAspectRatio="xMidYMid slice"><rect width="160" height="90" fill="#22404F"></rect><circle cx="118" cy="26" r="9" fill="#F4D58D"></circle><path d="M0 70 L38 36 L62 56 L92 22 L126 60 L160 44 L160 90 L0 90Z" fill="#35677D"></path><path d="M0 80 L30 62 L58 76 L96 56 L132 78 L160 68 L160 90 L0 90Z" fill="#173644"></path></svg>
+          <span style="position: absolute; left: 0; right: 0; bottom: 0; height: 90px; background: linear-gradient(0deg, rgba(13,14,16,0.9), rgba(13,14,16,0))"></span>
+          <span style="position: absolute; left: 18px; right: 150px; bottom: 50px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.25)"><span style="display: block; width: 52%; height: 4px; border-radius: 2px; background: #D7FF3F"></span></span>
+          <span style="position: absolute; left: 18px; bottom: 12px; display: flex; gap: 10px; align-items: center"><span style="width: 26px; height: 26px; border-radius: 13px; background: rgba(255,255,255,0.15)"></span><span style="width: 34px; height: 34px; border-radius: 17px; background: #D7FF3F"></span><span style="width: 26px; height: 26px; border-radius: 13px; background: rgba(255,255,255,0.15)"></span></span>
+        </span>
+        <span style="position: absolute; right: -18px; bottom: -34px; width: 128px; height: 250px; box-sizing: border-box; padding: 12px 10px; border-radius: 22px; border: 4px solid #2A2D33; background: #0D0E10; display: flex; flex-direction: column; align-items: center; gap: 10px; box-shadow: 0 20px 50px rgba(0,0,0,0.6)">
+          <span style="width: 100%; height: 56px; border-radius: 10px; overflow: hidden; background: #20404F"><svg viewBox="0 0 160 90" width="100" height="56" preserveAspectRatio="xMidYMid slice"><rect width="160" height="90" fill="#22404F"></rect><path d="M0 70 L38 36 L62 56 L92 22 L126 60 L160 44 L160 90 L0 90Z" fill="#35677D"></path></svg></span>
+          <span style="width: 100%; height: 4px; border-radius: 2px; background: #2A2D33"><span style="display: block; width: 52%; height: 4px; border-radius: 2px; background: #D7FF3F"></span></span>
+          <span style="display: flex; align-items: center; gap: 8px"><span style="width: 20px; height: 20px; border-radius: 10px; background: #17191C"></span><span style="width: 40px; height: 40px; border-radius: 20px; background: #D7FF3F; color: #0D0E10; display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg></span><span style="width: 20px; height: 20px; border-radius: 10px; background: #17191C"></span></span>
+          <span style="width: 100%; flex: 1; border-radius: 10px; border: 1px dashed #2F3238"></span>
+        </span>
+      </div>
+      <figcaption style="display: flex; gap: 14px; font-size: 22px; line-height: 1.4; padding-right: 110px"><span style="width: 36px; height: 36px; flex: none; border-radius: 18px; background: #202328; display: grid; place-items: center; font-family: Unbounded, sans-serif; font-size: 15px">3</span>Плеер на весь экран, а телефон сам стал медиапультом</figcaption>
+    </figure></div>
+    <div class="t-chips">
+      <span><b class="ok">OK</b>пауза</span>
+      <span><b>◀ ▶</b>на 10 секунд</span>
+      <span><b>Назад</b>обратно на страницу</span>
+      <span><b>Телефон</b>свайп — перемотка и громкость</span>
+    </div>
+  </div>
+
+  <div class="t-split" data-step="3">
+    <section class="t-left">
+      <span class="eyebrow">ШАГ 3 ИЗ 3 · МЕНЮ И ИЗБРАННОЕ</span>
+      <h1>Меню страницы и избранное</h1>
+      <div class="tc"><b>Пультом телевизора</b>
+        <span class="tr"><span class="tk"><i class="kc w">Долгое OK</i></span>или кнопка Меню — меню страницы</span>
+        <span class="tr"><span class="tk"><i class="kc">◀</i><i class="kc">▶</i></span>адрес, назад/вперёд, ★ в избранное, масштаб, настройки</span>
+        <span class="tr"><span class="tk"><i class="kc w">Назад</i></span>закрыть меню</span>
+      </div>
+      <div class="tc"><b>Телефоном</b>
+        <span class="tr"><span class="tk ph">★</span>рядом со строкой адреса — сайт с ТВ в избранное</span>
+        <span class="tr"><span class="tk ph">Меню ТВ</span>долгое нажатие на тачпад</span>
+      </div>
+    </section>
+    <section class="t-art" aria-hidden="true">
+      <div class="frame">
+        <div style="position:absolute;left:150px;top:150px;width:560px;display:flex;flex-direction:column;gap:14px">
+          <span style="height:22px;width:90%;border-radius:6px;background:#1B1B1B"></span>
+          <span style="height:22px;width:60%;border-radius:6px;background:#1B1B1B"></span>
+          <span style="margin-top:10px;height:11px;width:100%;border-radius:4px;background:#CFCBC2"></span>
+          <span style="height:11px;width:96%;border-radius:4px;background:#CFCBC2"></span>
+          <span style="height:11px;width:88%;border-radius:4px;background:#CFCBC2"></span>
+          <span style="margin-top:8px;height:150px;width:100%;border-radius:8px;background:#2B2838"></span>
+        </div>
+        <span style="position:absolute;inset:0;background:rgba(13,14,16,.62)"></span>
+        <div class="mbar"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8C919A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span style="flex:1;font-family:'JetBrains Mono',monospace;font-size:28px">dlinno.media<span style="color:#8C919A">/helsinki-winter</span></span><span class="mchip">OK — ввести адрес или поиск</span></div>
+        <div class="dock">
+          <span><i><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></i>Назад</span>
+          <span><i><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 5 7 7-7 7"/><path d="M5 12h14"/></svg></i>Вперёд</span>
+          <span><i><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></i>Обновить</span>
+          <span><i><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg></i>Домой</span>
+          <span class="on"><i><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></i>В избранное</span>
+          <span class="zoom"><i>−<b>125%</b>+</i>Масштаб</span>
+          <span><i><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.04 4.69a.5.5 0 0 1 .65-.65l16 6.5a.5.5 0 0 1-.06.95l-6.12 1.58a2 2 0 0 0-1.44 1.43l-1.58 6.13a.5.5 0 0 1-.95.06z"/></svg></i>Курсор</span>
+          <span><i><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></i>Настройки</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="t-col" data-step="4">
+    <h1 style="margin-top:48px;font-size:72px;line-height:normal">Готово. Вот шпаргалка</h1>
+    <p class="t-sub">Она всегда лежит в Настройки → О divan.</p>
+    <div class="cheat">
+      <section><h3><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="5"/><circle cx="12" cy="9" r="2"/></svg>Пульт телевизора</h3>
+        <span class="tr"><span class="tk"><i class="kc">◀</i><i class="kc">▲</i><i class="kc">▶</i></span>Стрелки — курсор, у края экрана — прокрутка</span>
+        <span class="tr"><span class="tk"><i class="kc w ok">OK</i></span>Клик там, где курсор</span>
+        <span class="tr"><span class="tk"><i class="kc w">Долгое OK</i></span>Меню страницы: адрес, избранное, масштаб</span>
+        <span class="tr"><span class="tk"><i class="kc w">Назад</i></span>Назад по страницам, закрыть окно</span>
+        <span class="tr"><span class="tk"><i class="kc w">▶ ❚❚</i></span>Пауза в видео</span>
+      </section>
+      <section><h3><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>Телефон</h3>
+        <span class="tr"><span class="tk ph">1 палец</span>Водите — курсор, тап — клик</span>
+        <span class="tr"><span class="tk ph">2 пальца</span>Прокрутка страницы с инерцией</span>
+        <span class="tr"><span class="tk ph">Полоса справа</span>Прокрутка одним большим пальцем</span>
+        <span class="tr"><span class="tk ph">Клавиатура</span>Печатаете — текст сразу на ТВ</span>
+        <span class="tr"><span class="tk ph">★</span>Сайт с телевизора — в избранное</span>
+      </section>
+    </div>
+    <div class="t-end"><button type="button" class="pri" id="tGo">Начать пользоваться</button><button type="button" class="sec" id="tAgain">Пройти ещё раз</button></div>
+  </div>
+
+  <footer class="t-foot" id="tFoot">
+    <span class="prog"><span><i></i>Навигация</span><span><i></i>Видео</span><span><i></i>Меню и избранное</span></span>
+    <button type="button" id="tNext">Дальше<b>OK</b></button>
+  </footer>
+</main>
+
+<section class="pop" id="pop-phones" aria-label="Телефоны" hidden>
+  <div class="ph"><h2 class="pt">Телефоны</h2><p>Пульт открывается в браузере телефона — ставить ничего не нужно.</p></div>
+  <div class="grp"><span class="gl">Подключены сейчас</span><div class="grp" id="phoneList"></div></div>
+  <div class="grp"><span class="gl">Подключить ещё один</span>
+    <div class="addone"><div class="qr md"></div><div><span>Наведите камеру телефона на QR-код</span><span>или откройте <span class="url"></span> и введите</span><div class="code sm"></div></div></div>
+  </div>
+  <div class="grp"><button type="button" class="out" id="revoke"></button><span class="note" id="revokeNote"></span></div>
+  <span class="hint">OK — выбрать · Назад — закрыть</span>
+</section>
+
+<section class="pop" id="pop-dns" aria-label="DNS для браузера" style="gap:22px" hidden>
+  <div class="ph"><h2 class="pt">DNS для браузера</h2><p>Только внутри divan — телевизор и роутер не меняются.</p></div>
+  <div class="radios" id="dnsList" role="radiogroup" aria-label="Сервер"></div>
+  <form id="dnsForm" autocomplete="off"><input id="dnsUrl" class="field" type="text" inputmode="url" enterkeyhint="done" autocapitalize="off" spellcheck="false" placeholder="https://dns.example.com/dns-query или 1.1.1.1" aria-label="Свой DNS-сервер"></form>
+  <div class="status" id="dnsStatus" role="status"></div>
+  <button type="button" class="wbtn" id="toNet">Прокси, VPN и все настройки<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+  <span class="hint">OK — выбрать · Назад — закрыть</span>
+</section>
+
+<section class="pop" id="pop-add" aria-label="Добавить сайт" hidden>
+  <div class="ph"><h2 class="pt">Добавить сайт</h2></div>
+  <form id="addForm" autocomplete="off">
+    <input id="addUrl" class="field" type="text" inputmode="url" enterkeyhint="done" autocapitalize="off" spellcheck="false" placeholder="Адрес сайта, например megogo.net" aria-label="Адрес сайта">
+    <button class="pri">Добавить</button>
+  </form>
+  <span class="hint">или ★ на телефоне</span>
+</section>
+
 <script>
-function chip(text, dot) {
-  const c = document.createElement('span');
-  c.className = 'chip';
-  if (dot) { const d = document.createElement('span'); d.className = 'dot'; c.appendChild(d); }
-  c.appendChild(document.createTextNode(text));
-  return c;
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const NS = 'http://www.w3.org/2000/svg';
+const DIRS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+const SEARCH = [['google', 'Google'], ['ddg', 'DuckDuckGo'], ['bing', 'Bing']];
+const DNS = [
+  ['sys', 'Как в системе', 'DNS роутера или провайдера'],
+  ['cf', 'Cloudflare', '1.1.1.1 · быстрый, без фильтров'],
+  ['ag', 'AdGuard', 'Режет рекламу и трекеры'],
+  ['q9', 'Quad9', 'Блокирует вредоносные сайты'],
+  ['custom', 'Свой сервер', 'DNS-over-HTTPS — с телефона или клавиатурой ТВ'],
+];
+const COLORS = ['#FF8A5C', '#FFB347', '#B9A3FF', '#7CB8FF', '#FF8FC7', '#F2F2EE'];
+const KNOWN = { 'youtube.com': 0, 'twitch.tv': 2, 'megogo.net': 3, 'wikipedia.org': 5 };
+const ICON = { // constant markup only; data always goes in through textContent
+  shield: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8C919A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>',
+  plus: '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>',
+  phone: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>',
+  check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+};
+
+let S = {}, pop = '', opener = '', custom = false, pend = '', armed = false, revoked = false, skip = false;
+let tut = 0; // tutorial: 0 off, 1–3 steps, 4 cheat sheet
+try { skip = sessionStorage.divanSkip === '1'; } catch (_) {}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
 }
-function setState(s) {
-  document.body.classList.toggle('on', s.phones > 0);
-  const chips = document.getElementById('chips');
-  chips.replaceChildren(chip(s.phones > 1 ? 'Телефонов: ' + s.phones : 'Телефон подключён', true));
-  if (s.dns) chips.appendChild(chip('DNS · ' + s.dns));
-  if (s.vpn) chips.appendChild(chip('VPN', true));
-  if (s.proxy) chips.appendChild(chip('Прокси', true));
-  if (s.phones > 0 && !document.activeElement.closest('a')) document.querySelector('.go a').focus();
+function icon(name) { const t = document.createElement('template'); t.innerHTML = ICON[name]; return t.content.firstChild; }
+function send(m) { try { divan.postMessage(JSON.stringify(m)); } catch (_) {} } // no bridge = plain browser, nothing to do
+function set(k, v) { S.settings = { ...S.settings, [k]: v }; send({ t: 'set', k, v }); render(); }
+function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return u || ''; } }
+function mono(f) { return ([...(f.t || f.host || '?').trim()][0] || '?').toUpperCase(); }
+function color(h) {
+  let n = KNOWN[h];
+  if (n == null) { n = 0; for (const c of h) n = (n * 31 + c.charCodeAt(0)) % COLORS.length; }
+  return COLORS[n];
 }
-function tick() {
-  document.getElementById('clock').textContent = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+
+function mode() {
+  if (tut) return 'tut';
+  if ((S.settings || {}).welcomed === false) return 'welcome';
+  if (!(S.phones || []).length && !skip && S.qr) return 'pair';
+  return 'go';
 }
+function scope() { return pop ? $('#pop-' + pop) : $('#' + mode()); }
+function first() {
+  if (pop === 'dns') return $('#dnsList [aria-checked=true]') || $('#dnsList button');
+  if (pop) return $('#pop-' + pop).querySelector('input, button');
+  return { welcome: $('#wStart'), pair: $('#noPhone'), go: $('#tiles button'), tut: tut > 3 ? $('#tGo') : $('#tNext') }[mode()];
+}
+
+function drawQr(box, q) {
+  let svg = box.firstElementChild;
+  if (!svg) {
+    svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'QR-код для подключения телефона');
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('fill', '#0D0E10');
+    svg.append(p);
+    box.append(svg);
+  }
+  const n = +(q && q.n) || 25;
+  svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
+  svg.firstChild.setAttribute('d', (q && q.path) || '');
+}
+
+function chip(k, text, lead, onclick) {
+  const b = el('button', 'chip' + (lead.tagName === 'svg' ? ' ic' : ''));
+  b.type = 'button';
+  b.dataset.k = k;
+  b.append(lead, document.createTextNode(text));
+  b.onclick = onclick;
+  return b;
+}
+function dot(on) { return el('span', on ? 'dot' : 'dot off'); }
+
+function render(want) {
+  const k = want || document.activeElement?.dataset?.k;
+  const m = mode();
+  if (m !== 'go') pop = '';
+  for (const id of ['welcome', 'pair', 'go', 'tut']) $('#' + id).hidden = id !== m;
+  $$('#tut [data-step]').forEach(s => s.hidden = +s.dataset.step !== tut);
+  $('#tFoot').hidden = $('#tHint').hidden = tut > 3;
+  $('#tDone').hidden = tut <= 3;
+  $$('.prog>span').forEach((p, i) => { p.classList.toggle('on', i < tut); p.classList.toggle('cur', i === tut - 1); });
+  for (const id of ['phones', 'dns', 'add']) $('#pop-' + id).hidden = pop !== id;
+  document.body.classList.toggle('popped', !!pop);
+
+  const url = (S.phoneUrl || '').replace(/^https?:\/\//, '') || 'нет сети';
+  $$('.url').forEach(e => e.textContent = url);
+  $$('.qr').forEach(b => drawQr(b, S.qr));
+  $$('.code').forEach(c => c.replaceChildren(...[...String(S.code || '')].map(d => el('span', null, d))));
+
+  // welcome
+  const search = (S.settings || {}).search || 'google';
+  $('#wSearch').replaceChildren(...SEARCH.map(([id, t]) => {
+    const o = el('span', null, t);
+    o.setAttribute('role', 'radio');
+    o.setAttribute('aria-checked', id === search);
+    return o;
+  }));
+  $('#wAds .sw').classList.toggle('on', S.dns?.id === 'ag');
+
+  // top bar
+  const phones = S.phones || [];
+  const chips = [
+    chip('c-phones', phones.length > 1 ? 'Телефонов: ' + phones.length : phones.length ? 'Телефон подключён' : 'Без телефона',
+      dot(phones.length > 0), e => openPop('phones', e.currentTarget)),
+    chip('c-dns', 'DNS · ' + (S.dns?.name || 'как в системе'), icon('shield'), e => openPop('dns', e.currentTarget)),
+  ];
+  const net = () => send({ t: 'ui', a: 'settings', section: 'network' });
+  if (S.vpn?.on) chips.push(chip('c-vpn', 'VPN', dot(true), net));
+  if (S.proxy?.on) chips.push(chip('c-proxy', 'Прокси', dot(true), net));
+  chips[0].setAttribute('aria-expanded', pop === 'phones');
+  chips[1].setAttribute('aria-expanded', pop === 'dns');
+  $('#chips').replaceChildren(...chips);
+
+  // favourites + the "add" tile
+  const tiles = (S.favs || []).map((f, i) => {
+    const h = f.host || host(f.u);
+    const b = el('button', 'tile');
+    b.type = 'button';
+    b.dataset.k = 'f' + i;
+    const m = el('i', null, mono(f));
+    m.style.color = color(h);
+    const t = el('span');
+    t.append(el('b', null, f.t || h), el('small', null, h));
+    b.append(m, t);
+    b.onclick = () => send({ t: 'open', u: f.u });
+    return b;
+  });
+  const add = el('button', 'tile add');
+  add.type = 'button';
+  add.dataset.k = 'f-add';
+  const at = el('span');
+  at.append(el('b', null, 'Добавить'), el('small', null, 'с телефона'));
+  add.append(icon('plus'), at);
+  add.onclick = e => openPop('add', e.currentTarget);
+  $('#tiles').replaceChildren(...tiles, add);
+  // six columns as designed; the default six favourites + "Добавить" squeeze into seven so the add tile is visible
+  const cols = Math.min(7, Math.max(6, tiles.length + 1));
+  $('#tiles').style.gridAutoColumns = (1696 - 32 * (cols - 1)) / cols + 'px';
+
+  // "Продолжить"
+  const recent = (S.recent || []).slice(0, 3);
+  $('#recent').hidden = (S.settings || {}).showRecent === false || !recent.length;
+  $('#cards').replaceChildren(...recent.map((r, i) => {
+    const h = r.host || host(r.u);
+    const b = el('button', 'rc');
+    b.type = 'button';
+    b.dataset.k = 'r' + i;
+    const th = el('span', 'th', mono({ t: h }));
+    if (/^data:image\//.test(r.thumb || '')) { const img = el('img'); img.alt = ''; img.src = r.thumb; th.append(img); }
+    if (typeof r.progress === 'number') {
+      const bar = el('u'), fill = el('i');
+      fill.style.width = Math.round(Math.min(1, Math.max(0, r.progress)) * 100) + '%';
+      bar.append(fill);
+      th.append(bar);
+    }
+    const t = el('span');
+    t.append(el('b', null, r.t || h), el('small', null, r.note ? h + ' · ' + r.note : h));
+    b.append(th, t);
+    b.onclick = () => send({ t: 'open', u: r.u });
+    return b;
+  }));
+
+  // phones popover
+  const list = phones.map(p => {
+    const r = el('div', 'phone'), ic = el('span'), t = el('span', 'tx');
+    ic.append(icon('phone'));
+    t.append(el('b', null, p.name || 'Телефон'), el('small', null, 'подключён сейчас'));
+    r.append(ic, t, dot(true));
+    return r;
+  });
+  $('#phoneList').replaceChildren(...(list.length ? list : [el('div', 'phone none', 'Пока ни одного')]));
+  $('#revoke').textContent = armed ? 'Точно? Нажмите OK ещё раз' : 'Отключить все телефоны';
+  $('#revokeNote').textContent = revoked ? 'Готово: ключ сменился, все телефоны отключены.'
+    : 'Ключ сменится — каждому телефону нужно будет подключиться заново.';
+
+  // DNS popover
+  const id = S.dns?.id || 'sys';
+  $('#dnsList').replaceChildren(...DNS.map(([d, t, sub]) => {
+    const b = el('button', 'radio'), tx = el('span', 'tx');
+    b.type = 'button';
+    b.dataset.k = 'd-' + d;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', d === id);
+    tx.append(el('b', null, t), el('small', null, sub));
+    b.append(el('i'), tx);
+    if (d === id) b.append(el('em', null, 'выбран'));
+    b.onclick = () => pickDns(d);
+    return b;
+  }));
+  $('#dnsForm').hidden = !custom && id !== 'custom';
+  const st = pend ? { wait: true, text: pend } : S.dnsStatus;
+  const box = $('#dnsStatus');
+  box.hidden = !st;
+  if (st) {
+    box.className = 'status' + (st.wait ? ' wait' : st.ok ? '' : ' bad');
+    const i = el('i', null, st.wait || st.ok ? '' : '!');
+    if (st.ok && !st.wait) i.append(icon('check'));
+    box.replaceChildren(i, document.createTextNode(st.text || ''));
+  }
+
+  restore(k, !!want);
+}
+
+// Keep focus where it was across re-renders (elements are rebuilt, data-k names them); else the screen's default.
+function restore(k, force) {
+  const root = scope(), a = document.activeElement;
+  if (!force && a && a !== document.body && root.contains(a) && a.offsetParent) return;
+  const again = k && root.querySelector(`[data-k="${k}"]`);
+  go(again && again.offsetParent ? again : first());
+}
+function go(e) {
+  if (!e) return;
+  e.focus({ preventScroll: true });
+  e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+function openPop(name, from) {
+  pop = name;
+  opener = from.dataset.k;
+  custom = armed = revoked = false;
+  render();
+}
+function closePop() { pop = ''; custom = armed = false; render(opener); }
+function pickDns(d) {
+  if (d === 'custom') {
+    custom = true;
+    const inp = $('#dnsUrl');
+    if (!inp.value && S.dns?.id === 'custom') inp.value = S.dns.url || '';
+    render();
+    return go(inp);
+  }
+  custom = false;
+  pend = 'Проверяем сервер…';
+  send({ t: 'dns', id: d });
+  render();
+}
+
+let fresh = true;
+window.setState = s => {
+  if (fresh) { fresh = false; document.activeElement.blur(); } // the placeholder render's focus means nothing
+  if (s && s.tutorial === true && !S.tutorial) tut = 1; // native asks once, after {t:'ui', a:'tutorial'}
+  S = s || {};
+  pend = '';
+  render();
+};
+window.onBack = () => {
+  if (tut) { endTut(); return true; }
+  if (!pop) return false;
+  closePop();
+  return true;
+};
+// Leaving the tutorial lands on the main screen (pairing is one chip away there).
+function endTut() {
+  tut = 0;
+  skip = true;
+  try { sessionStorage.divanSkip = '1'; } catch (_) {}
+  render();
+}
+$('#tNext').onclick = () => { tut++; render(); };
+$('#tGo').onclick = endTut;
+$('#tAgain').onclick = () => { tut = 1; render(); };
+
+$('#wSearch').onclick = () => {
+  const i = SEARCH.findIndex(o => o[0] === ((S.settings || {}).search || 'google'));
+  set('search', SEARCH[(i + 1) % SEARCH.length][0]);
+};
+$('#wSearch').onKey = ([dx]) => {
+  const j = SEARCH.findIndex(o => o[0] === ((S.settings || {}).search || 'google')) + dx;
+  if (!dx || j < 0 || j >= SEARCH.length) return false; // at the ends the arrow moves focus as usual
+  set('search', SEARCH[j][0]);
+  return true;
+};
+$('#wAds').onclick = () => send({ t: 'dns', id: S.dns?.id === 'ag' ? 'sys' : 'ag' });
+$('#wStart').onclick = () => { tut = 1; set('welcomed', true); };
+$('#wSkip').onclick = () => set('welcomed', true); // skips the tutorial too
+$('#noPhone').onclick = () => {
+  skip = true;
+  try { sessionStorage.divanSkip = '1'; } catch (_) {}
+  render();
+};
+$('#gear').onclick = () => send({ t: 'ui', a: 'settings' });
+$('#searchForm').onsubmit = e => {
+  e.preventDefault();
+  const u = $('#q').value.trim();
+  if (u) send({ t: 'open', u });
+};
+$('#revoke').onclick = () => {
+  if (armed) send({ t: 'revoke' });
+  revoked = armed;
+  armed = !armed;
+  render();
+};
+$('#dnsForm').onsubmit = e => {
+  e.preventDefault();
+  const url = $('#dnsUrl').value.trim();
+  if (!url) return;
+  pend = 'Проверяем сервер…';
+  send({ t: 'dns', id: 'custom', url });
+  render('d-custom');
+};
+$('#toNet').onclick = () => { send({ t: 'ui', a: 'settings', section: 'network' }); closePop(); };
+$('#addForm').onsubmit = e => {
+  e.preventDefault();
+  const u = $('#addUrl').value.trim();
+  if (!u) return;
+  send({ t: 'fav', op: 'add', u });
+  $('#addUrl').value = '';
+  closePop();
+};
+
+// Arrows: the nearest focusable in that direction within the current screen or open popover.
+function nearest(now, list, [dx, dy]) {
+  const rect = e => (e.closest("[data-box]") || e).getBoundingClientRect(); // the search input counts as its whole field
+  const a = rect(now);
+  let best = null, bestD = Infinity;
+  for (const e of list) {
+    if (e === now) continue;
+    const b = rect(e);
+    const along = dx ? (b.left + b.right - a.left - a.right) / 2 * dx : (b.top + b.bottom - a.top - a.bottom) / 2 * dy;
+    if (along < 10) continue; // same row/column: the focused tile is scaled, so centers differ by a hair
+    // gap on the other axis, 0 when they overlap: a wide field right under a chip counts as straight below it
+    const gap = dx ? Math.max(0, b.top - a.bottom, a.top - b.bottom) : Math.max(0, b.left - a.right, a.left - b.right);
+    if (dx && gap > 0) continue; // left/right never leave the row
+    const off = dx ? Math.abs(b.top + b.bottom - a.top - a.bottom) : Math.abs(b.left - a.left); // ties: the left-aligned one
+    const d = along + gap * 3 + off * 0.05;
+    if (d < bestD) { bestD = d; best = e; }
+  }
+  return best;
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.repeat) return e.preventDefault(); // a held OK must not click again and again
+  const dir = DIRS[e.key];
+  if (!dir) return;
+  const now = document.activeElement;
+  if (now.tagName === 'INPUT' && dir[0]) return; // left/right move the caret
+  e.preventDefault();
+  if (now.onKey && now.onKey(dir)) return;
+  const list = [...scope().querySelectorAll('button, input')].filter(b => b.offsetParent);
+  go(list.includes(now) ? nearest(now, list, dir) : first());
+});
+
+function tick() { $('#clock').textContent = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); }
 tick();
 setInterval(tick, 5000);
-// Arrow keys jump between the tiles: pick the nearest one in that direction.
-document.addEventListener('keydown', e => {
-  const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-  if (!dir) return;
-  e.preventDefault();
-  const list = [...document.querySelectorAll('.go a')];
-  const now = document.activeElement;
-  if (!list.includes(now)) return list[0]?.focus();
-  const c = r => [r.left + r.width / 2, r.top + r.height / 2];
-  const [x0, y0] = c(now.getBoundingClientRect());
-  let best = null, bestD = Infinity;
-  for (const el of list) {
-    if (el === now) continue;
-    const [x, y] = c(el.getBoundingClientRect());
-    const along = (x - x0) * dir[0] + (y - y0) * dir[1];
-    if (along < 10) continue; // same row/column: the focused tile is scaled, so centers differ by a hair
-    const across = Math.abs((x - x0) * dir[1]) + Math.abs((y - y0) * dir[0]);
-    const d = along + across * 3;
-    if (d < bestD) { bestD = d; best = el; }
-  }
-  best?.focus();
-});
+render(); // empty but usable until native calls setState
 </script>
 </body>
 </html>

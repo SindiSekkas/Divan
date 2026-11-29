@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>divan · Настройки</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;family=Manrope:wght@400;500;600;700&amp;family=Unbounded:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+:root{--acc:#D7FF3F}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0D0E10;color:#F2F2EE;font-family:Manrope,system-ui,sans-serif;overflow:hidden}
+body{display:flex}
+button,input{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;text-align:left}
+:focus{outline:none}
+button:focus{outline:4px solid var(--acc);outline-offset:6px}
+p{margin:0}
+.word,h1,.st,.code span,.ft i{font-family:Unbounded,sans-serif;font-weight:500}
+.word{font-size:40px;letter-spacing:-.02em;line-height:1}
+.word b{color:var(--acc);font-weight:500}
+.url{font-family:'JetBrains Mono',monospace;color:#F2F2EE}
+
+nav{width:560px;height:1080px;flex:none;padding:64px 48px 56px 112px;border-right:1px solid #1B1D21;display:flex;flex-direction:column}
+nav h1{margin:56px 0 32px;font-size:44px;letter-spacing:-.02em}
+.items{display:flex;flex-direction:column;gap:6px}
+.items button{height:72px;padding:0 22px;border-radius:22px;display:flex;align-items:center;gap:16px;font-size:23px;font-weight:600;color:#A3A7AE}
+.items .cur{background:#1B1D21;color:var(--acc);font-weight:700}
+.items button:focus{outline-offset:4px}
+#ver{margin-top:auto;font-size:18px;color:#5E636B}
+
+#content{flex:1;min-width:0;height:1080px;padding:64px 112px 56px 80px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+#content::-webkit-scrollbar{display:none}
+#content>*{flex:none}
+.st{margin:0 0 18px;font-size:52px;letter-spacing:-.02em}
+.gh{font-size:20px;font-weight:600;color:#8C919A}
+.gh.gap{margin-top:14px}
+.lead{max-width:900px;font-size:22px;line-height:1.45;color:#A3A7AE}
+.foot{margin-top:auto;padding-top:14px;font-size:19px;color:#8C919A}
+.row{height:92px;padding:0 32px;border-radius:24px;background:#141518;display:flex;align-items:center;gap:24px;scroll-margin:24px}
+.row.sg{padding-right:16px}
+.row:focus{background:#202328;outline-offset:4px}
+.tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.tx b{font-size:25px;font-weight:600}
+.tx small{font-size:18px;color:#8C919A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.warn .tx b{color:#FF8A5C}
+.val{font-size:22px;color:#A3A7AE;white-space:nowrap}
+.val.acc{color:var(--acc);font-weight:600}
+svg.open{transform:rotate(90deg)}
+.in{margin-left:32px}
+.seg{height:64px;flex:none;padding:6px;border-radius:32px;background:#0D0E10;display:flex;gap:6px}
+.seg span{height:52px;padding:0 26px;border-radius:26px;display:flex;align-items:center;font-size:21px;font-weight:600;color:#A3A7AE;white-space:nowrap}
+.seg.tight span{padding:0 22px;font-size:20px}
+.seg [aria-checked=true]{background:#2A2D33;color:#F2F2EE;font-weight:700}
+.sw{width:72px;height:40px;flex:none;padding:4px;border-radius:20px;background:#2A2D33;display:flex}
+.sw::after{content:'';width:32px;height:32px;border-radius:16px;background:#8C919A}
+.sw.on{background:var(--acc);justify-content:flex-end}
+.sw.on::after{background:#0D0E10}
+.bars{display:flex;gap:10px}
+.bars i{width:36px;height:12px;border-radius:6px;background:#2A2D33}
+.bars i.on{background:var(--acc)}
+.radio{height:78px;padding:0 22px;border-radius:20px;background:#1B1D21;display:flex;align-items:center;gap:18px;scroll-margin:24px}
+.radio:focus{background:#202328;outline-offset:4px}
+.radio>i{width:24px;height:24px;flex:none;border-radius:12px;border:2px solid #5E636B}
+.radio[aria-checked=true]>i{border:7px solid var(--acc)}
+.radio .tx{gap:2px}
+.radio b{font-size:23px}
+.radio small{font-size:17px}
+.radio em{font-style:normal;font-size:17px;font-weight:600;color:var(--acc)}
+.status{display:flex;align-items:center;gap:12px;font-size:19px;color:#A3A7AE}
+.status i{width:26px;height:26px;flex:none;border-radius:13px;background:var(--acc);color:#0D0E10;display:grid;place-items:center;font-style:normal;font-size:16px;font-weight:700}
+.status.bad i{background:#FF8A5C}
+.status.wait i{background:#2A2D33}
+.frm{display:flex;gap:14px;align-items:center}
+.field{flex:1;min-width:0;height:72px;padding:0 28px;border-radius:36px;background:#1B1D21;border:2px solid #2A2D33;font-size:23px;scroll-margin:24px}
+.field:focus{outline:4px solid var(--acc);outline-offset:4px}
+.field::placeholder{color:#8C919A}
+.btns{display:flex;gap:14px}
+.pri,.sec{height:72px;flex:none;padding:0 36px;border-radius:36px;font-size:22px;font-weight:700;text-align:center;scroll-margin:24px}
+.pri{background:var(--acc);color:#0D0E10}
+.sec{background:#202328;font-weight:600}
+.out{height:64px;padding:0 32px;border:2px solid #2A2D33;border-radius:32px;color:#FF8A5C;font-size:21px;font-weight:600;align-self:flex-start;scroll-margin:24px}
+
+/* favourites editor */
+.box{padding:26px 32px 28px;border-radius:24px;background:#141518;display:flex;flex-direction:column;gap:20px}
+.fh{display:flex;align-items:baseline;justify-content:space-between;gap:24px}
+.fh b{font-size:25px;font-weight:600}
+.fh small{font-size:18px;color:#8C919A}
+.ftiles{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+.ft{position:relative;width:140px;height:112px;padding:16px;border-radius:18px;background:#1B1D21;display:flex;flex-direction:column;justify-content:space-between;scroll-margin:40px;transition:transform .12s}
+.ft i{font-style:normal;font-size:30px;line-height:1}
+.ft span{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft:focus{outline-offset:5px}
+.ft.up{z-index:1;background:#2A2D33;transform:translateY(-12px);box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.ft.up::before,.ft.up::after{position:absolute;top:38px;font-size:26px;color:var(--acc)}
+.ft.up::before{content:'◀';left:-34px}
+.ft.up::after{content:'▶';right:-34px}
+.ft.add{border:2px dashed #2A2D33;background:none;color:#8C919A}
+.ft.add i{font:32px Manrope,sans-serif}
+.ft.add span{color:#F2F2EE}
+
+/* phones */
+.phone{padding:18px 22px;border-radius:22px;background:#1B1D21;display:flex;align-items:center;gap:18px}
+.phone>span:first-child{width:52px;height:52px;border-radius:16px;background:#202328;display:grid;place-items:center}
+.phone .tx b{font-size:24px}
+.phone.none{font-size:21px;color:#8C919A}
+.dot{width:12px;height:12px;flex:none;border-radius:6px;background:var(--acc)}
+.addone{padding:22px;border-radius:22px;background:#1B1D21;display:flex;align-items:center;gap:26px}
+.qr{width:188px;height:188px;flex:none;padding:14px;border-radius:18px;background:#F2F2EE}
+.qr svg{display:block;width:100%;height:100%}
+.addone>div:last-child{display:flex;flex-direction:column;gap:12px}
+.addone>div:last-child>span:first-child{font-size:21px;line-height:1.4}
+.addone>div:last-child>span:nth-child(2){font-size:17px;color:#A3A7AE}
+.code{display:flex;gap:10px}
+.code span{width:56px;height:68px;border-radius:16px;background:#202328;display:grid;place-items:center;font-size:32px}
+
+/* cheat sheet, same as the end of the tutorial on home, sized for the narrower column */
+.cheat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.cheat section{padding:26px 30px;border-radius:24px;background:#141518;display:flex;flex-direction:column;gap:14px}
+.cheat h3{margin:0 0 4px;display:flex;align-items:center;gap:12px;font-size:24px;font-weight:700}
+.tr{display:flex;align-items:center;gap:18px;font-size:20px;line-height:1.3}
+.tk{width:136px;flex:none;display:flex;gap:5px}
+.tk.ph{font-size:17px;font-weight:700;color:var(--acc)}
+.kc{width:40px;height:40px;flex:none;border-radius:11px;background:#202328;display:grid;place-items:center;font-style:normal;font-size:16px}
+.kc.w{width:auto;padding:0 14px;font-size:16px;font-weight:700}
+.kc.ok{font-family:Unbounded,sans-serif;font-size:14px;font-weight:600}
+</style>
+</head>
+<body>
+<nav aria-label="Разделы настроек">
+  <div class="word">divan<b>.</b></div>
+  <h1>Настройки</h1>
+  <div class="items">
+    <button type="button" data-s="phones"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>Пульт и телефоны</button>
+    <button type="button" data-s="network"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>Сеть и приватность</button>
+    <button type="button" data-s="home"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>Главная и поиск</button>
+    <button type="button" data-s="control"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.04 4.69a.5.5 0 0 1 .65-.65l16 6.5a.5.5 0 0 1-.06.95l-6.12 1.58a2 2 0 0 0-1.44 1.43l-1.58 6.13a.5.5 0 0 1-.95.06z"/></svg>Управление</button>
+    <button type="button" data-s="about"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>О divan</button>
+  </div>
+  <span id="ver"></span>
+</nav>
+<section id="content"></section>
+<template id="cheat">
+    <div class="cheat">
+      <section><h3><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="5"/><circle cx="12" cy="9" r="2"/></svg>Пульт телевизора</h3>
+        <span class="tr"><span class="tk"><i class="kc">◀</i><i class="kc">▲</i><i class="kc">▶</i></span>Стрелки — курсор, у края экрана — прокрутка</span>
+        <span class="tr"><span class="tk"><i class="kc w ok">OK</i></span>Клик там, где курсор</span>
+        <span class="tr"><span class="tk"><i class="kc w">Долгое OK</i></span>Меню страницы: адрес, избранное, масштаб</span>
+        <span class="tr"><span class="tk"><i class="kc w">Назад</i></span>Назад по страницам, закрыть окно</span>
+        <span class="tr"><span class="tk"><i class="kc w">▶ ❚❚</i></span>Пауза в видео</span>
+      </section>
+      <section><h3><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>Телефон</h3>
+        <span class="tr"><span class="tk ph">1 палец</span>Водите — курсор, тап — клик</span>
+        <span class="tr"><span class="tk ph">2 пальца</span>Прокрутка страницы с инерцией</span>
+        <span class="tr"><span class="tk ph">Полоса справа</span>Прокрутка одним большим пальцем</span>
+        <span class="tr"><span class="tk ph">Клавиатура</span>Печатаете — текст сразу на ТВ</span>
+        <span class="tr"><span class="tk ph">★</span>Сайт с телевизора — в избранное</span>
+      </section>
+    </div>
+</template>
+
+<script>
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const DIRS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+const TITLES = { phones: 'Пульт и телефоны', network: 'Сеть и приватность', home: 'Главная и поиск', control: 'Управление', about: 'О divan' };
+const DEF = { search: 'google', startup: 'home', showRecent: true, history: true, popups: true, arrows: 'cursor',
+  cursorSpeed: 3, tvKeyboard: 'nophone', videoPrompt: true, hints: true };
+const DNS = [
+  ['sys', 'Как в системе', 'DNS роутера или провайдера'],
+  ['cf', 'Cloudflare', '1.1.1.1 · быстрый, без фильтров'],
+  ['ag', 'AdGuard', 'Режет рекламу и трекеры'],
+  ['q9', 'Quad9', 'Блокирует вредоносные сайты'],
+  ['custom', 'Свой сервер', 'DNS-over-HTTPS — с телефона или клавиатурой ТВ'],
+];
+const COLORS = ['#FF8A5C', '#FFB347', '#B9A3FF', '#7CB8FF', '#FF8FC7', '#F2F2EE'];
+const KNOWN = { 'youtube.com': 0, 'twitch.tv': 2, 'megogo.net': 3, 'wikipedia.org': 5 };
+const ICON = { // constant markup only; data always goes in through textContent
+  chev: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8C919A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>',
+  phone: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>',
+  check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+};
+
+let S = {}, sec = 'phones', open = '', customDns = false, picked = -1, armed = '', done = '', pend = {};
+let dirty = false, held = false, lastSection = '';
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function btn(cls, text, k, onclick) { const b = el('button', cls, text); b.type = 'button'; b.dataset.k = k; b.onclick = onclick; return b; }
+function icon(name) { const t = document.createElement('template'); t.innerHTML = ICON[name]; return t.content.firstChild; }
+function send(m) { try { divan.postMessage(JSON.stringify(m)); } catch (_) {} } // no bridge = plain browser, nothing to do
+function cur(k) { return (S.settings || {})[k] ?? DEF[k]; }
+function set(k, v) { S.settings = { ...S.settings, [k]: v }; send({ t: 'set', k, v }); render(); }
+function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return u || ''; } }
+function mono(f) { return ([...(f.t || f.host || '?').trim()][0] || '?').toUpperCase(); }
+function color(h) {
+  let n = KNOWN[h];
+  if (n == null) { n = 0; for (const c of h) n = (n * 31 + c.charCodeAt(0)) % COLORS.length; }
+  return COLORS[n];
+}
+// Inputs live across re-renders, so what was typed on the TV keyboard survives a setState.
+function field(k, placeholder, label) {
+  const i = el('input', 'field');
+  Object.assign(i, { type: 'text', placeholder, autocomplete: 'off', spellcheck: false });
+  i.dataset.k = k;
+  i.setAttribute('aria-label', label);
+  i.setAttribute('inputmode', 'url');
+  i.setAttribute('autocapitalize', 'off');
+  i.setAttribute('enterkeyhint', 'done');
+  return i;
+}
+const dnsInput = field('in-dns', 'https://dns.example.com/dns-query или 1.1.1.1', 'Свой DNS-сервер');
+const proxyInput = field('in-proxy', 'socks5://логин:пароль@host:1080', 'Адрес прокси');
+const addInput = field('in-add', 'Адрес сайта, например megogo.net', 'Адрес сайта');
+function form(input, submit, ...extra) {
+  const f = el('form', 'frm');
+  f.append(input, ...extra);
+  f.onsubmit = e => { e.preventDefault(); submit(); };
+  return f;
+}
+
+// --- building blocks ----------------------------------------------------------------------------------------
+function row(k, title, sub, right, onclick, cls) {
+  const b = btn('row' + (cls ? ' ' + cls : ''), null, k, onclick);
+  const tx = el('span', 'tx');
+  tx.append(el('b', null, title));
+  if (sub) tx.append(el('small', null, sub));
+  b.append(tx, ...[].concat(right || []));
+  return b;
+}
+function chev(isOpen) { const c = icon('chev'); if (isOpen) c.classList.add('open'); return c; }
+function val(t, acc) { return el('span', acc ? 'val acc' : 'val', t); }
+function sw(on) { return el('span', on ? 'sw on' : 'sw'); }
+function gh(t, gap) { return el('span', gap ? 'gh gap' : 'gh', t); }
+function status(st, cls) {
+  if (!st) return null;
+  const box = el('div', 'status' + (st.wait ? ' wait' : st.ok ? '' : ' bad') + (cls ? ' ' + cls : ''));
+  box.setAttribute('role', 'status');
+  const i = el('i', null, st.wait || st.ok ? '' : '!');
+  if (st.ok && !st.wait) i.append(icon('check'));
+  box.append(i, document.createTextNode(st.text || ''));
+  return box;
+}
+function toggleRow(key, title, sub) { return row('s-' + key, title, sub, sw(cur(key)), () => set(key, !cur(key))); }
+function segRow(key, title, sub, opts, tight) {
+  const v = cur(key), seg = el('span', 'seg' + (tight ? ' tight' : ''));
+  seg.setAttribute('role', 'radiogroup');
+  for (const [id, t] of opts) {
+    const o = el('span', null, t);
+    o.setAttribute('role', 'radio');
+    o.setAttribute('aria-checked', id === v);
+    seg.append(o);
+  }
+  const at = () => opts.findIndex(o => o[0] === cur(key));
+  const r = row('s-' + key, title, sub, seg, () => set(key, opts[(at() + 1) % opts.length][0]), 'sg');
+  r.onKey = ([dx]) => {
+    const j = at() + dx;
+    if (!dx || j < 0 || j >= opts.length) return false; // at the ends the arrow moves focus as usual
+    set(key, opts[j][0]);
+    return true;
+  };
+  return r;
+}
+// Two presses: the first arms the row, the second does it. Moving away disarms.
+function danger(k, title, sub, action) {
+  const r = row(k, title, armed === k ? 'Нажмите OK ещё раз, чтобы подтвердить' : done === k ? 'Готово' : sub,
+    armed === k ? val('Точно?') : chev(), () => {
+      if (armed === k) { armed = ''; done = k; action(); } else { armed = k; done = ''; }
+      render();
+    }, 'warn');
+  return r;
+}
+
+// --- sections -------------------------------------------------------------------------------------------------
+function phones() {
+  const out = [el('p', 'lead', 'Пульт открывается в браузере телефона — ставить ничего не нужно.'), gh('Подключены сейчас')];
+  const list = S.phones || [];
+  if (!list.length) out.push(el('div', 'phone none', 'Пока ни одного'));
+  for (const p of list) {
+    const r = el('div', 'phone'), ic = el('span'), t = el('span', 'tx');
+    ic.append(icon('phone'));
+    t.append(el('b', null, p.name || 'Телефон'), el('small', null, 'подключён сейчас'));
+    r.append(ic, t, el('span', 'dot'));
+    out.push(r);
+  }
+  const add = el('div', 'addone'), qr = el('div', 'qr'), col = el('div'), how = el('span');
+  drawQr(qr, S.qr);
+  how.append('или откройте ', el('span', 'url', (S.phoneUrl || '').replace(/^https?:\/\//, '') || 'нет сети'), ' и введите');
+  const code = el('div', 'code');
+  code.append(...[...String(S.code || '')].map(d => el('span', null, d)));
+  col.append(el('span', null, 'Наведите камеру телефона на QR-код'), how, code);
+  add.append(qr, col);
+  out.push(gh('Подключить ещё один', true), add,
+    danger('revoke', 'Отключить все телефоны', 'Ключ сменится — каждому телефону нужно будет подключиться заново.', () => send({ t: 'revoke' })));
+  return out;
+}
+
+function network() {
+  const d = S.dns || {}, p = S.proxy || {}, v = S.vpn || {};
+  const out = [gh('Сеть · только для браузера, телевизор не затрагивается'),
+    row('dns', 'DNS', 'Какой сервер узнаёт адреса сайтов', [val(d.name || 'как в системе', true), chev(open === 'dns')], () => toggle('dns'))];
+  if (open === 'dns') {
+    const id = d.id || 'sys';
+    for (const [k, t, sub] of DNS) {
+      const b = btn('radio in', null, 'd-' + k, () => pickDns(k)), tx = el('span', 'tx');
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', k === id);
+      tx.append(el('b', null, t), el('small', null, sub));
+      b.append(el('i'), tx);
+      if (k === id) b.append(el('em', null, 'выбран'));
+      out.push(b);
+    }
+    if (customDns || id === 'custom') out.push(Object.assign(form(dnsInput, submitDns), { className: 'frm in' }));
+    out.push(status(pend.dns ? { wait: true, text: pend.dns } : S.dnsStatus, 'in'));
+  }
+  out.push(row('proxy', 'Прокси', 'SOCKS5 или HTTP — VPN без системного VPN',
+    [val(p.on ? p.label + ' · включён' : p.label ? 'Выключен' : 'Не настроен'), chev(open === 'proxy')], () => toggle('proxy')));
+  if (open === 'proxy') {
+    const b = el('div', 'btns in');
+    b.append(btn('pri', 'Проверить и включить', 'p-on', proxyOn));
+    if (p.on) b.append(btn('sec', 'Выключить', 'p-off', () => send({ t: 'proxy', on: false })));
+    out.push(Object.assign(form(proxyInput, proxyOn), { className: 'frm in' }), b,
+      status(pend.proxy ? { wait: true, text: pend.proxy } : S.proxyStatus, 'in'));
+  }
+  out.push(row('vpn', 'VPN · OpenVPN', v.has ? [v.name, v.text].filter(Boolean).join(' · ') : 'Файл .ovpn загружается с телефона',
+    v.has ? sw(v.on) : val('Нет профиля'), () => v.has && send({ t: 'vpn', on: !v.on })));
+  out.push(gh('Приватность', true),
+    toggleRow('history', 'Сохранять историю', 'Для «Недавних» на главном экране'),
+    toggleRow('popups', 'Блокировать всплывающие окна', 'Новые вкладки открываются в этой же'),
+    danger('clearAll', 'Очистить данные сайтов', 'Cookies, входы на сайтах, кэш и история', () => send({ t: 'clear', what: 'all' })),
+    el('span', 'foot', 'Адреса, пароли и файлы удобнее вводить с телефона. Без телефона откроется клавиатура телевизора.'));
+  return out;
+}
+
+function home() {
+  const favs = S.favs || [];
+  const box = el('div', 'box'), head = el('span', 'fh'), tiles = el('div', 'ftiles');
+  head.append(el('b', null, 'Избранное на главной'), el('small', null, picked >= 0
+    ? '◀ ▶ — переставить · OK — готово · ▼ — удалить' : 'OK — взять и переставить ◀ ▶ · долгое OK — удалить'));
+  favs.forEach((f, i) => {
+    const h = f.host || host(f.u);
+    const t = btn('ft' + (picked === i ? ' up' : ''), null, 'ft' + i, () => { picked = picked === i ? -1 : i; render(); });
+    const m = el('i', null, mono(f));
+    m.style.color = color(h);
+    t.append(m, el('span', null, f.t || h));
+    t.onKey = dir => picked === i && carry(i, dir);
+    t.onHold = () => removeFav(i);
+    tiles.append(t);
+  });
+  const add = btn('ft add', null, 'ft-add', () => { open = open === 'add' ? '' : 'add'; render(open ? 'in-add' : 'ft-add'); });
+  add.append(el('i', null, '+'), el('span', null, 'Добавить'));
+  tiles.append(add);
+  box.append(head, tiles);
+  if (picked >= 0 && favs[picked]) {
+    const rm = btn('out', 'Удалить «' + (favs[picked].t || favs[picked].host || '') + '»', 'rm', () => removeFav(picked));
+    rm.onKey = ([, dy]) => { if (dy < 0) render('ft' + picked); return true; };
+    box.append(rm);
+  }
+  if (open === 'add') box.append(form(addInput, submitAdd, btn('pri', 'Добавить', 'add-ok', submitAdd)));
+  return [segRow('search', 'Поиск', 'Если в строке не адрес, а слова', [['google', 'Google'], ['ddg', 'DuckDuckGo'], ['bing', 'Bing']]),
+    box,
+    segRow('startup', 'При запуске открывать', 'Что показать, когда включаете divan', [['home', 'Главный экран'], ['last', 'Последнюю страницу']]),
+    toggleRow('showRecent', 'Показывать «Продолжить»', 'Недавние сайты и видео с того места, где остановились'),
+    danger('clearHist', 'Очистить историю', '', () => send({ t: 'clear', what: 'history' }))];
+}
+
+function control() {
+  const n = cur('cursorSpeed'), bars = el('span', 'bars');
+  bars.setAttribute('aria-label', n + ' из 5');
+  for (let i = 1; i <= 5; i++) bars.append(el('i', i <= n ? 'on' : ''));
+  const speed = row('s-cursorSpeed', 'Скорость курсора', 'И для стрелок, и для тачпада телефона', bars, () => set('cursorSpeed', n % 5 + 1));
+  speed.onKey = ([dx]) => {
+    const m = cur('cursorSpeed') + dx;
+    if (!dx || m < 1 || m > 5) return false;
+    set('cursorSpeed', m);
+    return true;
+  };
+  return [gh('Пульт телевизора'),
+    segRow('arrows', 'Стрелки на сайтах', 'У края экрана курсор листает страницу', [['cursor', 'Двигают курсор'], ['scroll', 'Листают страницу']]),
+    speed,
+    segRow('tvKeyboard', 'Клавиатура телевизора', 'Для полей ввода на сайтах', [['nophone', 'Когда нет телефона'], ['always', 'Всегда'], ['never', 'Никогда']], true),
+    gh('Видео и подсказки', true),
+    toggleRow('videoPrompt', 'Предлагать видео во весь экран', 'Карточка внизу, когда на странице заиграло видео'),
+    toggleRow('hints', 'Подсказки жестов', 'Внизу экрана на первых сайтах')];
+}
+
+function about() {
+  const t = row('tutorial', 'Пройти обучение', 'Навигация, видео, меню и избранное — три коротких шага', chev(),
+    () => send({ t: 'ui', a: 'tutorial' }));
+  return [el('p', 'lead', 'Браузер для Android TV · версия ' + (S.version || '—')), t, gh('Шпаргалка', true),
+    document.importNode($('#cheat').content, true).firstElementChild,
+    el('span', 'foot', 'OpenVPN for Android распространяется под GPLv2, поэтому divan тоже подпадает под GPLv2. ' +
+      'Шрифты Unbounded, Manrope и JetBrains Mono — SIL Open Font License.')];
+}
+const BUILD = { phones, network, home, control, about };
+
+// --- actions --------------------------------------------------------------------------------------------------
+function toggle(name) { open = open === name ? '' : name; customDns = false; render(); }
+function pickDns(d) {
+  if (d === 'custom') {
+    customDns = true;
+    if (!dnsInput.value && S.dns?.id === 'custom') dnsInput.value = S.dns.url || '';
+    return render('in-dns');
+  }
+  customDns = false;
+  pend.dns = 'Проверяем сервер…';
+  send({ t: 'dns', id: d });
+  render();
+}
+function submitDns() {
+  const url = dnsInput.value.trim();
+  if (!url) return;
+  pend.dns = 'Проверяем сервер…';
+  send({ t: 'dns', id: 'custom', url });
+  render('d-custom');
+}
+function proxyOn() {
+  const url = proxyInput.value.trim();
+  if (!url && !S.proxy?.label) return render('in-proxy');
+  pend.proxy = 'Проверяем прокси…';
+  send({ t: 'proxy', on: true, url }); // empty = the one saved on the TV
+  proxyInput.value = '';
+  render('p-on');
+}
+function submitAdd() {
+  const u = addInput.value.trim();
+  if (!u) return render('in-add');
+  send({ t: 'fav', op: 'add', u });
+  addInput.value = '';
+  open = '';
+  render('ft-add');
+}
+// A picked-up tile: left/right swap it with its neighbour, down goes to "Удалить", up puts it back.
+function carry(i, [dx, dy]) {
+  const favs = S.favs || [], j = i + dx;
+  if (dx && j >= 0 && j < favs.length) {
+    send({ t: 'fav', op: 'move', i, d: dx });
+    [favs[i], favs[j]] = [favs[j], favs[i]];
+    picked = j;
+    render('ft' + j);
+  } else if (dy > 0) render('rm');
+  else if (dy < 0) { picked = -1; render(); }
+  return true;
+}
+function removeFav(i) {
+  const favs = S.favs || [];
+  send({ t: 'fav', op: 'remove', i });
+  favs.splice(i, 1);
+  picked = -1;
+  render(favs.length ? 'ft' + Math.min(i, favs.length - 1) : 'ft-add');
+}
+
+// --- render and focus -----------------------------------------------------------------------------------------
+function curNav() { return $(`nav button[data-s="${sec}"]`); }
+function focusables(root) { return [...root.querySelectorAll('button, input')].filter(e => e.offsetParent); }
+function go(e) {
+  if (!e) return;
+  e.focus({ preventScroll: true });
+  e.scrollIntoView({ block: 'nearest' });
+}
+function render(want) {
+  const a = document.activeElement;
+  if (!want && a && a.tagName === 'INPUT') { dirty = true; return; } // don't yank the field away mid-typing
+  dirty = false;
+  const k = want || a?.dataset?.k;
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('cur', b.dataset.s === sec);
+  $('#ver').textContent = 'divan ' + (S.version || '') + ' · Android TV';
+  const c = $('#content'), top = c.scrollTop;
+  c.replaceChildren(el('h2', 'st', TITLES[sec]), ...BUILD[sec]().filter(Boolean));
+  c.scrollTop = top;
+  if (want || !a || a === document.body || !document.contains(a)) {
+    const t = k && c.querySelector(`[data-k="${k}"]`);
+    go(t || curNav());
+  }
+}
+function show(s, into) {
+  if (s !== sec) { sec = s; open = ''; customDns = false; picked = -1; armed = done = ''; }
+  render();
+  $('#content').scrollTop = 0;
+  go(into && focusables($('#content'))[0] || curNav());
+}
+
+for (const b of document.querySelectorAll('nav button')) {
+  b.onfocus = () => { if (b.dataset.s !== sec) show(b.dataset.s); };
+  b.onclick = () => go(focusables($('#content'))[0]);
+}
+document.addEventListener('focusin', e => {
+  const k = e.target.dataset.k;
+  let again = false;
+  if (armed && k !== armed) { armed = ''; again = true; }
+  if (picked >= 0 && k !== 'ft' + picked && k !== 'rm') { picked = -1; again = true; }
+  if (again) render();
+});
+document.addEventListener('focusout', e => { if (e.target.tagName === 'INPUT') setTimeout(() => dirty && render()); });
+
+window.setState = s => {
+  S = s || {};
+  pend = {};
+  if (S.section && S.section !== lastSection && TITLES[S.section]) { lastSection = S.section; return show(S.section, true); }
+  render();
+};
+window.onBack = () => {
+  if (picked >= 0) { const k = 'ft' + picked; picked = -1; render(k); return true; }
+  if (armed) { armed = ''; render(); return true; }
+  if (open) { const k = open === 'add' ? 'ft-add' : open; open = ''; customDns = false; render(k); return true; }
+  return false;
+};
+
+// Arrows: the nearest focusable in that direction; nav ⇄ content are switched explicitly so focus never lands
+// on another section's nav item by geometry.
+function nearest(now, list, [dx, dy]) {
+  const a = now.getBoundingClientRect();
+  let best = null, bestD = Infinity;
+  for (const e of list) {
+    if (e === now) continue;
+    const b = e.getBoundingClientRect();
+    const along = dx ? (b.left + b.right - a.left - a.right) / 2 * dx : (b.top + b.bottom - a.top - a.bottom) / 2 * dy;
+    if (along < 10) continue; // same row/column: a lifted tile moves by a few px
+    const gap = dx ? Math.max(0, b.top - a.bottom, a.top - b.bottom) : Math.max(0, b.left - a.right, a.left - b.right);
+    if (dx && gap > 0) continue; // left/right never leave the row
+    const off = dx ? Math.abs(b.top + b.bottom - a.top - a.bottom) : Math.abs(b.left - a.left); // ties: the left-aligned one
+    const d = along + gap * 3 + off * 0.05;
+    if (d < bestD) { bestD = d; best = e; }
+  }
+  return best;
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    if (!e.repeat) return;
+    e.preventDefault(); // a held OK must not click again and again; once it is a long press
+    if (!held) { held = true; document.activeElement.onHold?.(); }
+    return;
+  }
+  const dir = DIRS[e.key];
+  if (!dir) return;
+  const now = document.activeElement, nav = $('nav'), content = $('#content');
+  if (now.tagName === 'INPUT' && dir[0]) return; // left/right move the caret
+  e.preventDefault();
+  if (now.onKey && now.onKey(dir)) return;
+  if (nav.contains(now)) return go(dir[0] > 0 ? focusables(content)[0] : nearest(now, focusables(nav), dir));
+  if (!content.contains(now)) return go(curNav());
+  go(nearest(now, focusables(content), dir) || (dir[0] < 0 ? curNav() : null));
+});
+document.addEventListener('keyup', e => { if (e.key === 'Enter') held = false; });
+
+function drawQr(box, q) {
+  const svg = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+  const n = +(q && q.n) || 25;
+  svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
+  svg.setAttribute('shape-rendering', 'crispEdges');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'QR-код для подключения телефона');
+  p.setAttribute('fill', '#0D0E10');
+  p.setAttribute('d', (q && q.path) || '');
+  svg.append(p);
+  box.append(svg);
+}
+
+const start = location.hash.slice(1);
+show(TITLES[start] ? start : 'phones', !!TITLES[start]); // empty but usable until native calls setState
+</script>
+</body>
+</html>
