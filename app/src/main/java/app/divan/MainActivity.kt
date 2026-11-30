@@ -26,6 +26,7 @@ import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -52,8 +53,12 @@ import kotlin.concurrent.thread
 import kotlin.math.hypot
 
 private const val HOME = "https://divan.home/"
-private const val SETTINGS = "https://divan.settings/"
-private val TRUSTED = setOf("https://divan.home", "https://divan.settings")
+private const val SETTINGS = "https://divan.home/settings"
+private val TRUSTED = setOf("https://divan.home")
+/** Fonts of home and settings, served at divan.home/f/<name>. Both pages are on one origin, so WebView keeps the
+ *  decoded fonts in memory between them: a page switch draws its first frame in our fonts, not a system one. */
+private val FONTS = mapOf("manrope" to R.font.manrope, "unbounded" to R.font.unbounded,
+    "jetbrains_mono" to R.font.jetbrains_mono, "jetbrains_mono_medium" to R.font.jetbrains_mono_medium)
 /** What divan's own pages may ask for. Any other page sending these is ignored. */
 private val PAGE_ASKS = setOf("open", "fav", "set", "dns", "proxy", "vpn", "revoke", "clear", "ui")
 private val SECTIONS = setOf("phones", "network", "home", "control", "about")
@@ -252,6 +257,12 @@ class MainActivity : Activity() {
         }
 
         webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? {
+                val font = FONTS[r.url.toString().removePrefix(HOME + "f/")] ?: return null
+                return WebResourceResponse("font/ttf", null, 200, "OK", mapOf("Cache-Control" to "max-age=31536000"),
+                    resources.openRawResource(font))
+            }
+
             // intent:, market:, tel: … lead nowhere on a TV
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) =
                 r.url.scheme !in setOf("http", "https", "about")
@@ -968,11 +979,16 @@ class MainActivity : Activity() {
     // --- divan's own pages: home and settings ------------------------------------------------------------------
 
     private fun goHome() {
-        web.loadDataWithBaseURL(HOME, asset("home.html"), "text/html", "utf-8", HOME)
+        web.loadDataWithBaseURL(HOME, page("home.html"), "text/html", "utf-8", HOME)
     }
 
+    /** Our page with the current state already inside, so its first frame shows real data rather than placeholders
+     *  until onPageFinished's setState. A page restored from history has its old state until then. */
+    private fun page(name: String) = asset(name).replaceFirst("<head>",
+        "<head><script>window.__state=${stateJson().toString().replace("<", "\\u003c")}</script>") // no "</script>" from titles
+
     private fun openSettings(sec: String?) {
-        val html = runCatching { asset("settings.html") }.getOrElse { return showToast("Настройки пока недоступны") }
+        val html = runCatching { page("settings.html") }.getOrElse { return showToast("Настройки пока недоступны") }
         settingsFromHome = onHome
         section = sec?.takeIf { it in SECTIONS }
         val url = SETTINGS + (section?.let { "#$it" } ?: "")
@@ -987,7 +1003,9 @@ class MainActivity : Activity() {
     }
 
     /** Everything home.html / settings.html draw, see the spec's window.setState. */
-    private fun setState(first: Boolean = false) {
+    private fun setState(first: Boolean = false) = web.evaluateJavascript("window.setState&&setState(${stateJson(first)})", null)
+
+    private fun stateJson(first: Boolean = false): JSONObject {
         val phoneUrl = lanIp()?.let { ip -> server?.let { "http://$ip:${it.listeningPort}" } }
         val s = JSONObject()
             .put("phones", phonesJson())
@@ -1006,7 +1024,7 @@ class MainActivity : Activity() {
             .put("clock", SimpleDateFormat("HH:mm", Locale.US).format(Date()))
         if (first) section?.let { s.put("section", it); section = null }
         if (first && tutorial && onHome) { s.put("tutorial", true); tutorial = false }
-        web.evaluateJavascript("window.setState&&setState($s)", null)
+        return s
     }
 
     private fun qr(text: String): JSONObject {
