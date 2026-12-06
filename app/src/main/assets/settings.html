@@ -39,6 +39,7 @@ nav h1{margin:56px 0 32px;font-size:44px;letter-spacing:-.02em}
 .gh.gap{margin-top:14px}
 .lead{max-width:900px;font-size:22px;line-height:1.45;color:#A3A7AE}
 .foot{margin-top:auto;padding-top:14px;font-size:19px;color:#8C919A}
+.chg{margin:0 0 0 32px;padding:0 0 0 24px;font-size:20px;line-height:1.5;color:#A3A7AE}
 .row{height:92px;padding:0 32px;border-radius:24px;background:#141518;display:flex;align-items:center;gap:24px;scroll-margin:24px}
 .row.sg{padding-right:16px}
 .row:focus{background:#202328;outline-offset:4px}
@@ -279,6 +280,16 @@ const RU = {
   'Checking the server…': 'Проверяем сервер…',
   'Checking the proxy…': 'Проверяем прокси…',
   'QR code to connect a phone': 'QR-код для подключения телефона',
+  'Check for updates': 'Проверить обновления',
+  'divan also checks once a day on its own': 'divan и сам проверяет раз в день',
+  'Checking…': 'Проверяем…',
+  'Up to date': 'Это последняя версия',
+  'Couldn\'t check': 'Не удалось проверить',
+  'Version {0} available': 'Доступна версия {0}',
+  'OK to download and install': 'OK — скачать и установить',
+  'Downloading… {0}%': 'Скачиваем… {0}%',
+  'Allow divan to install apps, then press OK again': 'Разрешите divan устанавливать приложения и нажмите OK ещё раз',
+  'Couldn\'t download the update': 'Не удалось скачать обновление',
 };
 const L = (window.__state || {}).lang === 'ru' ? RU : {};
 function tr(s, ...a) { return (L[s] || s).replace(/\{(\d)\}/g, (_, i) => a[i]); }
@@ -529,10 +540,26 @@ function control() {
     toggleRow('hints', 'Gesture hints', 'At the bottom of the screen on the first few sites')];
 }
 
+// "Check for updates": how the check went, or the newer version and how its download goes. OK checks, or updates.
+function update() {
+  const u = S.update || {}, v = u.version;
+  const checked = { checking: 'Checking…', latest: 'Up to date', failed: "Couldn't check" }[u.state];
+  const right = u.state === 'downloading' ? val(tr('Downloading… {0}%', u.progress), true)
+    : v ? val(tr('Version {0} available', v), true) : checked ? val(tr(checked)) : chev();
+  const sub = !v ? 'divan also checks once a day on its own'
+    : { allow: 'Allow divan to install apps, then press OK again', broken: "Couldn't download the update" }[u.state] || 'OK to download and install';
+  const r = row('update', 'Check for updates', sub, right,
+    () => u.state !== 'downloading' && u.state !== 'checking' && send({ t: 'update', a: v ? 'install' : 'check' }));
+  if (!v) return [r];
+  const list = el('ul', 'chg');
+  list.append(...(u.changes || []).map(c => el('li', null, c)));
+  return [r, list];
+}
+
 function about() {
   const t = row('tutorial', 'Take the tutorial', 'Navigation, video, menu and favorites in three short steps', chev(),
     () => send({ t: 'ui', a: 'tutorial' }));
-  return [el('p', 'lead', tr('Browser for Android TV · version {0}', S.version || '—')), t, gh('Cheat sheet', true),
+  return [el('p', 'lead', tr('Browser for Android TV · version {0}', S.version || '—')), ...update(), t, gh('Cheat sheet', true),
     document.importNode($('#cheat').content, true).firstElementChild,
     el('span', 'foot', tr('OpenVPN for Android is licensed under GPLv2, so divan is GPLv2 too. ' +
       'The Unbounded, Manrope and JetBrains Mono fonts use the SIL Open Font License.'))];
@@ -649,6 +676,7 @@ window.setState = s => {
   }
   render();
 };
+window.setUpdate = u => { S.update = u; render(); };
 window.onBack = () => {
   if (picked >= 0) { const k = 'ft' + picked; picked = -1; render(k); return true; }
   if (armed) { armed = ''; render(); return true; }

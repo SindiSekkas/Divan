@@ -18,6 +18,7 @@ A browser for Android TV that is easy to use from the couch. Your phone becomes 
 - VPN and proxy for the browser only: OpenVPN (the `.ovpn` comes from your phone), SOCKS5 or HTTP
 - Works with the TV remote too: cursor, page menu and every setting
 - English and Russian: follows the TV, or pick one in Settings
+- Updates itself from GitHub releases
 
 <table>
   <tr>
@@ -45,6 +46,10 @@ A browser for Android TV that is easy to use from the couch. Your phone becomes 
   <br>
   <sub>Remote · media remote · favorites on the phone</sub>
 </p>
+
+## Install
+
+Download the APK from [Releases](https://github.com/SindiSekkas/Divan/releases/latest) and open it on the TV, with a file manager or the Downloader app. Allow installs from that source when Android asks. After that, updates arrive on their own: divan offers each new version on its home screen, and the first time Android asks to let divan install apps.
 
 ## Building
 

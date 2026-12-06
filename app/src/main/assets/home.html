@@ -156,6 +156,12 @@ body.popped #go>:not(.top){opacity:.35}
 .status.bad i{background:#FF8A5C}
 .status.wait i{background:#2A2D33}
 .wbtn{height:64px;border-radius:32px;background:#202328;font-size:21px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px}
+.chg{margin:0;padding:0 0 0 26px;display:flex;flex-direction:column;gap:10px;font-size:22px;line-height:1.4;color:#C9CCD1}
+.upbar{height:8px;border-radius:4px;background:#2A2D33;overflow:hidden}
+.upbar i{display:block;height:100%;background:var(--acc)}
+.two{display:flex;gap:14px}
+.two .pri{flex:1;height:72px;border-radius:36px;font-size:22px}
+.two .sec{height:72px;border-radius:36px}
 #addForm{display:flex;flex-direction:column;gap:16px}
 #addForm .pri{height:72px;border-radius:36px;font-size:22px}
 /* tutorial: three steps and the cheat sheet */
@@ -478,6 +484,15 @@ body.popped #go>:not(.top){opacity:.35}
   <span class="hint">OK to select · Back to close</span>
 </section>
 
+<section class="pop" id="pop-update" aria-label="Update" hidden>
+  <div class="ph"><h2 class="pt" id="upTitle"></h2><p>What's new</p></div>
+  <ul class="chg" id="upList"></ul>
+  <div class="status" id="upStatus" role="status"></div>
+  <div class="upbar" id="upBar"><i></i></div>
+  <div class="two"><button type="button" class="pri" id="upGo">Update</button><button type="button" class="sec" id="upLater">Later</button></div>
+  <span class="hint">OK to select · Back to close</span>
+</section>
+
 <section class="pop" id="pop-add" aria-label="Add a site" hidden>
   <div class="ph"><h2 class="pt">Add a site</h2></div>
   <form id="addForm" autocomplete="off">
@@ -635,6 +650,13 @@ const RU = {
   '{0} h left': 'осталось {0} ч',
   '{0} h {1} min left': 'осталось {0} ч {1} мин',
   '{0}% read': 'прочитано {0}%',
+  'Update': 'Обновить',
+  'Update {0}': 'Обновление {0}',
+  'What\'s new': 'Что нового',
+  'Later': 'Позже',
+  'Downloading… {0}%': 'Скачиваем… {0}%',
+  'Allow divan to install apps, then press Update again': 'Разрешите divan устанавливать приложения и нажмите «Обновить» ещё раз',
+  'Couldn\'t download the update': 'Не удалось скачать обновление',
 };
 const L = (window.__state || {}).lang === 'ru' ? RU : {};
 function tr(s, ...a) { return (L[s] || s).replace(/\{(\d)\}/g, (_, i) => a[i]); }
@@ -741,14 +763,14 @@ function dot(on) { return el('span', on ? 'dot' : 'dot off'); }
 
 function render(want) {
   const k = want || document.activeElement?.dataset?.k;
-  const m = mode();
-  if (m !== 'go') pop = '';
+  const m = mode(), up = S.update || {};
+  if (m !== 'go' || (pop === 'update' && !up.version)) pop = ''; // no update popover once there's nothing to offer
   for (const id of ['welcome', 'pair', 'go', 'tut']) $('#' + id).hidden = id !== m;
   $$('#tut [data-step]').forEach(s => s.hidden = +s.dataset.step !== tut);
   $('#tFoot').hidden = $('#tHint').hidden = tut > 3;
   $('#tDone').hidden = tut <= 3;
   $$('.prog>span').forEach((p, i) => { p.classList.toggle('on', i < tut); p.classList.toggle('cur', i === tut - 1); });
-  for (const id of ['phones', 'dns', 'add']) $('#pop-' + id).hidden = pop !== id;
+  for (const id of ['phones', 'dns', 'add', 'update']) $('#pop-' + id).hidden = pop !== id;
   document.body.classList.toggle('popped', !!pop);
 
   const url = (S.phoneUrl || '').replace(/^https?:\/\//, '') || tr('no network');
@@ -778,6 +800,10 @@ function render(want) {
   const net = () => send({ t: 'ui', a: 'settings', section: 'network' });
   if (S.vpn?.on) chips.push(chip('c-vpn', 'VPN', dot(true), net));
   if (S.proxy?.on) chips.push(chip('c-proxy', tr('Proxy'), dot(true), net));
+  if (up.version && (up.offer || pop === 'update')) { // stays while its popover is open, even after "Later"
+    chips.push(chip('c-update', tr('Update {0}', up.version), dot(true), e => openPop('update', e.currentTarget)));
+    chips.at(-1).setAttribute('aria-expanded', pop === 'update');
+  }
   chips[0].setAttribute('aria-expanded', pop === 'phones');
   chips[1].setAttribute('aria-expanded', pop === 'dns');
   $('#chips').replaceChildren(...chips);
@@ -870,6 +896,18 @@ function render(want) {
     box.replaceChildren(i, document.createTextNode(st.text || ''));
   }
 
+  // update popover: the new version, its changes, then the download
+  $('#upTitle').textContent = 'divan ' + (up.version || '');
+  $('#upList').replaceChildren(...(up.changes || []).map(c => el('li', null, c)));
+  const dl = up.state === 'downloading';
+  const ut = dl ? tr('Downloading… {0}%', up.progress) : { allow: tr('Allow divan to install apps, then press Update again'),
+    broken: tr("Couldn't download the update") }[up.state];
+  $('#upStatus').hidden = !ut;
+  $('#upStatus').className = 'status' + (dl ? ' wait' : ' bad');
+  $('#upStatus').replaceChildren(el('i', null, dl ? '' : '!'), document.createTextNode(ut || ''));
+  $('#upBar').hidden = !dl;
+  $('#upBar i').style.width = (up.progress || 0) + '%';
+
   restore(k, !!want);
 }
 
@@ -915,6 +953,7 @@ window.setState = s => {
   pend = '';
   render(S.focus); // after a language change divan asks for the language row again
 };
+window.setUpdate = u => { S.update = u; render(); };
 window.onBack = () => {
   if (tut) { endTut(); return true; }
   if (!pop) return false;
@@ -975,6 +1014,8 @@ $('#dnsForm').onsubmit = e => {
   send({ t: 'dns', id: 'custom', url });
   render('d-custom');
 };
+$('#upGo').onclick = () => { if ((S.update || {}).state !== 'downloading') send({ t: 'update', a: 'install' }); };
+$('#upLater').onclick = () => { send({ t: 'update', a: 'later' }); closePop(); };
 $('#toNet').onclick = () => { send({ t: 'ui', a: 'settings', section: 'network' }); closePop(); };
 $('#addForm').onsubmit = e => {
   e.preventDefault();

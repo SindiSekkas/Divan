@@ -18,8 +18,8 @@ android {
         minSdk = 26
         buildConfigField("boolean", "openvpn3", "false")
         buildConfigField("String", "FLAVOR", "\"skeleton\"") // the code checks for its no-UI build by this name
-        // ponytail: 32-bit ARM only, which is what this TV runs; add "arm64-v8a" for arm64-only boxes
-        ndk { abiFilters += "armeabi-v7a" }
+        // 32-bit ARM for most TVs, 64-bit for arm64-only boxes (and the emulator)
+        ndk { abiFilters += setOf("armeabi-v7a", "arm64-v8a") }
         externalNativeBuild {
             cmake { arguments += "-DSWIG_EXECUTABLE=$swig" }
         }

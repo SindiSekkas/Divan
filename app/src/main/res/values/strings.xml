@@ -95,4 +95,7 @@
     <string name="player_subs">Subtitles</string>
     <string name="player_exit">Back to page</string>
     <string name="player_live">Live</string>
+
+    <!-- updates -->
+    <string name="update_allow">To update, allow divan to install apps</string>
 </resources>

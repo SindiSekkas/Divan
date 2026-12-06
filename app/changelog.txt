@@ -1,0 +1,5 @@
+English by default, with a language switch in settings
+Seeking along the timeline in the player
+A click on an option picks that option
+A smooth language change
+Automatic updates

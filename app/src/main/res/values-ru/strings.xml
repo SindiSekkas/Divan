@@ -85,4 +85,6 @@
     <string name="player_subs">Субтитры</string>
     <string name="player_exit">На страницу</string>
     <string name="player_live">эфир</string>
+
+    <string name="update_allow">Чтобы обновиться, разрешите divan устанавливать приложения</string>
 </resources>

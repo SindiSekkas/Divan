@@ -67,7 +67,7 @@ private val TRUSTED = setOf("https://divan.home")
 private val FONTS = mapOf("manrope" to R.font.manrope, "unbounded" to R.font.unbounded,
     "jetbrains_mono" to R.font.jetbrains_mono, "jetbrains_mono_medium" to R.font.jetbrains_mono_medium)
 /** What divan's own pages may ask for. Any other page sending these is ignored. */
-private val PAGE_ASKS = setOf("open", "fav", "set", "dns", "proxy", "vpn", "revoke", "clear", "ui")
+private val PAGE_ASKS = setOf("open", "fav", "set", "dns", "proxy", "vpn", "revoke", "clear", "ui", "update")
 private val SECTIONS = setOf("phones", "network", "home", "control", "about")
 private const val REQ_VPN = 7
 
@@ -115,6 +115,7 @@ class MainActivity : Activity() {
     private var loadSent = -1
     private var opening = false // the phone asked to open a page and the "Opening…" toast is up
     private lateinit var pairing: Pairing
+    private lateinit var updates: Updates
     private var server: RemoteServer? = null
     private val resolver = Resolver()
     private val proxy = LocalProxy(resolver::lookup)
@@ -191,6 +192,7 @@ class MainActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         store = Store(this)
+        updates = Updates(this, prefs) { if (onDivan) web.evaluateJavascript("window.setUpdate&&setUpdate(${updates.json()})", null) }
         val key = prefs.getString("key", null) ?: Pairing.newKey().also { prefs.edit().putString("key", it).apply() }
         pairing = Pairing(key, Pairing.newCode())
 
@@ -248,11 +250,13 @@ class MainActivity : Activity() {
             else -> if (last != null) web.loadUrl(last) else goHome()
         }
         tick.run()
+        updates.check(manual = false)
     }
 
     override fun onResume() {
         super.onResume()
         web.onResume()
+        updates.resumed()
     }
 
     override fun onPause() {
@@ -447,6 +451,11 @@ class MainActivity : Activity() {
             "set" -> set(m.optString("k"), m.opt("v"))
             "revoke" -> revoke()
             "clear" -> clear(m.optString("what"))
+            "update" -> when (m.optString("a")) {
+                "check" -> updates.check(manual = true)
+                "install" -> updates.install()
+                "later" -> updates.later()
+            }
             "ui" -> when (m.optString("a")) {
                 "settings" -> openSettings(m.optString("section"))
                 "home" -> leaveSettings()
@@ -1097,6 +1106,7 @@ class MainActivity : Activity() {
             .put("favs", store.favList())
             .put("recent", store.recentCards())
             .put("version", version)
+            .put("update", updates.json())
             .put("clock", SimpleDateFormat("HH:mm", Locale.US).format(Date()))
             .put("lang", getString(R.string.lang))
         if (first) section?.let { s.put("section", it); section = null }
