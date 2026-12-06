@@ -50,16 +50,15 @@ jobs:
             release_assets/*.apk
           request_rate: 4
 
-      - name: Generate Custom Badge Report
+      - name: Generate Report
         if: steps.vt.outcome == 'success'
+        env:
+          VT_API_KEY: ${{ secrets.VIRUS_TOTAL_API_KEY }}
         run: |
-          echo "Waiting 150s for VirusTotal engines to report..."
-          sleep 150
-
           echo -e "$MARKER\n## 🛡️ VirusTotal Analysis" > vt_report.txt
           echo "" >> vt_report.txt
 
-          echo "| Build Variant | VirusTotal Status | Detailed Report |" >> vt_report.txt
+          echo "| Build Variant | Detections | Detailed Report |" >> vt_report.txt
           echo "| :--- | :--- | :--- |" >> vt_report.txt
           
           for file in release_assets/*.apk; do
@@ -68,14 +67,23 @@ jobs:
             sha256=$(sha256sum "$file" | awk '{print $1}')
 
             vt_link="https://www.virustotal.com/gui/file/$sha256/detection"
-            badge_url="https://badges.cssnr.com/vt/id/$sha256?start=green&end=red&n=8"
 
-            echo "Purging badge cache for $filename..."
-            curl -s -X POST $badge_url
-            
+            # The engines need a few minutes; the free API allows 4 requests a minute.
+            result=""
+            for _ in $(seq 40); do
+              sleep 20
+              result=$(curl -sf -H "x-apikey: $VT_API_KEY" "https://www.virustotal.com/api/v3/files/$sha256" | jq -r '
+                .data.attributes.last_analysis_stats // empty
+                | (.malicious + .suspicious) as $bad
+                | ($bad + .undetected + .harmless) as $all
+                | select($all > 0) | "\($bad) of \($all)"') || true
+              [ -z "$result" ] || break
+            done
+            echo "$filename: ${result:-no result yet}"
+
             asset_link="https://github.com/${{ github.repository }}/releases/download/${{ env.TAG_NAME }}/$filename"
             
-            echo "| [$filename]($asset_link) | [![]($badge_url&v=$(date +%s))]($vt_link) | [View Report]($vt_link) |" >> vt_report.txt
+            echo "| [$filename]($asset_link) | [${result:-In progress}]($vt_link) | [View Report]($vt_link) |" >> vt_report.txt
           done
 
       - name: Update Release Notes
