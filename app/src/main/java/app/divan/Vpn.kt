@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
-import de.blinkt.openvpn.R
+import de.blinkt.openvpn.R as OpenVpnR
 import de.blinkt.openvpn.VpnProfile
 import de.blinkt.openvpn.core.ConfigParser
 import de.blinkt.openvpn.core.ConnectionStatus
@@ -35,12 +35,12 @@ object Vpn {
         val vp = profile(ctx, config, user, pass)
         val err = vp.checkProfile(ctx)
         when {
-            err != R.string.no_error_found -> ctx.getString(err)
-            vp.needUserPWInput(null, null) != 0 -> "Этому профилю нужны логин и пароль"
+            err != OpenVpnR.string.no_error_found -> ctx.getString(err)
+            vp.needUserPWInput(null, null) != 0 -> ctx.getString(R.string.vpn_needs_login)
             else -> null
         }
     } catch (e: Exception) {
-        "Не удалось прочитать .ovpn: ${e.message}"
+        ctx.getString(R.string.vpn_bad_file, e.message)
     }
 
     fun start(ctx: Context, config: String, user: String, pass: String) {
@@ -61,15 +61,16 @@ object Vpn {
         }, Context.BIND_AUTO_CREATE)
     }
 
-    fun listen(onChange: (on: Boolean, text: String) -> Unit) = VpnStatus.addStateListener(object : VpnStatus.StateListener {
+    /** [onChange] gets the state as a string resource. */
+    fun listen(onChange: (on: Boolean, text: Int) -> Unit) = VpnStatus.addStateListener(object : VpnStatus.StateListener {
         override fun updateState(state: String?, logmessage: String?, localizedResId: Int, level: ConnectionStatus?, intent: Intent?) {
             val text = when (level) {
-                ConnectionStatus.LEVEL_CONNECTED -> "Подключён"
-                ConnectionStatus.LEVEL_NOTCONNECTED, null, ConnectionStatus.UNKNOWN_LEVEL -> "Выключен"
-                ConnectionStatus.LEVEL_AUTH_FAILED -> "Неверный логин или пароль"
-                ConnectionStatus.LEVEL_NONETWORK -> "Нет сети"
-                ConnectionStatus.LEVEL_VPNPAUSED -> "На паузе"
-                else -> "Подключается…"
+                ConnectionStatus.LEVEL_CONNECTED -> R.string.vpn_connected
+                ConnectionStatus.LEVEL_NOTCONNECTED, null, ConnectionStatus.UNKNOWN_LEVEL -> R.string.vpn_off
+                ConnectionStatus.LEVEL_AUTH_FAILED -> R.string.vpn_auth_failed
+                ConnectionStatus.LEVEL_NONETWORK -> R.string.vpn_no_network
+                ConnectionStatus.LEVEL_VPNPAUSED -> R.string.vpn_paused
+                else -> R.string.vpn_connecting
             }
             val on = level != null && level !in setOf(
                 ConnectionStatus.LEVEL_NOTCONNECTED, ConnectionStatus.UNKNOWN_LEVEL, ConnectionStatus.LEVEL_AUTH_FAILED

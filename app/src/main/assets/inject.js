@@ -153,7 +153,7 @@
       const ts = tracks(v), on = ts.some(t => t.mode === 'showing');
       ts.forEach((t, i) => { t.mode = !on && i === 0 ? 'showing' : 'disabled'; });
     }
-    else if (m.c === 'spot') { spot(v, m.on, m.label || 'Видео'); return; }
+    else if (m.c === 'spot') { spot(v, m.on, m.label || 'Video'); return; }
     else if (m.c === 'full') { spot(v, false); pin(v, true); up(true); }
     else if (m.c === 'exit') { pin(v, false); up(false); }
     post(info(v));

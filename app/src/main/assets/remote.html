@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="divan">
-<title>divan · пульт</title>
+<title>divan · remote</title>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;family=Manrope:wght@400;500;600;700&amp;family=Unbounded:wght@500;600&amp;display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -84,7 +84,7 @@ nav button{height:72px;border-radius:20px;background:#17191C;display:flex;flex-d
 #coachTry{flex:1;height:44px;border-radius:22px;background:#0D0E10;color:#F2F2EE;font-size:15px;font-weight:700}
 #coachSkip{height:44px;padding:0 16px;border-radius:22px;background:transparent;color:#4A4E55;font-size:15px;font-weight:600}
 
-/* load feedback after "Открыть" (and after any link click on the TV) */
+/* load feedback after "Open on TV" (and after any link click on the TV) */
 .load{display:none;flex-direction:column;gap:6px;margin-top:16px}
 .loading .load{display:flex}
 .ltext{font-size:13px;font-weight:600;color:#A3A7AE;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -156,6 +156,8 @@ form{margin:0}
 .bar i.buf{background:#3A3E45}
 .bar b{position:absolute;top:6px;width:20px;height:20px;margin-left:-10px;border-radius:10px;background:#D7FF3F}
 .bar.drag b{transform:scale(1.3)}
+.bar.off{opacity:.4;cursor:default}
+.bar.off b{display:none}
 .times{margin-top:2px;display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:#8C919A;font-variant-numeric:tabular-nums}
 .mctl{margin-top:20px;height:88px;flex:none;display:flex;align-items:center;justify-content:center;gap:32px}
 .mctl button{width:60px;height:60px;border-radius:30px;background:#17191C;color:#F2F2EE;display:grid;place-items:center}
@@ -214,12 +216,12 @@ h3{margin:24px 0 0;font-size:12px;font-weight:700;color:#8C919A;text-transform:u
 
 <section id="pair" class="screen hidden">
   <div class="word">divan<b>.</b></div>
-  <label for="code" style="color:#A3A7AE">Введите код с экрана телевизора</label>
+  <label for="code" style="color:#A3A7AE">Enter the code from the TV screen</label>
   <div class="codebox">
     <input id="code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="4">
     <span></span><span></span><span></span><span></span>
   </div>
-  <button id="pairBtn" class="btn" type="button">Подключить</button>
+  <button id="pairBtn" class="btn" type="button">Connect</button>
   <div id="err" class="err" role="alert"></div>
 </section>
 
@@ -227,251 +229,420 @@ h3{margin:24px 0 0;font-size:12px;font-weight:700;color:#8C919A;text-transform:u
   <header>
     <span class="tv"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="m17 2-5 5-5-5"/></svg></span>
     <span class="who">
-      <b id="name">Телевизор</b>
-      <small><span class="led"></span><span id="status">Подключаемся…</span></small>
+      <b id="name">TV</b>
+      <small><span class="led"></span><span id="status">Connecting…</span></small>
     </span>
-    <button class="icon" id="gear" type="button" aria-label="Настройки"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></button>
+    <button class="icon" id="gear" type="button" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></button>
   </header>
 
   <div class="row">
     <button id="urlBtn" type="button">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-      <span class="ph">Ссылка или поиск</span>
+      <span class="ph">Link or search</span>
       <span class="ltext" role="status"></span>
       <span class="lbar"><i></i></span>
     </button>
-    <button id="starBtn" class="round hidden" type="button" aria-label="Избранное на ТВ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
+    <button id="starBtn" class="round hidden" type="button" aria-label="TV favorites"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
   </div>
 
   <form id="kbrow" onsubmit="return false">
-    <input id="kb" class="field live" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Текст для поля на телевизоре" placeholder="Печатайте — текст сразу на ТВ">
+    <input id="kb" class="field live" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Text for the field on the TV" placeholder="Type, and it appears on the TV">
   </form>
 
-  <div class="seg" id="modeSeg" role="group" aria-label="Режим управления">
-    <button type="button" data-mode="pad" class="on">Тачпад</button>
-    <button type="button" data-mode="dpad">Стрелки</button>
+  <div class="seg" id="modeSeg" role="group" aria-label="Control mode">
+    <button type="button" data-mode="pad" class="on">Touchpad</button>
+    <button type="button" data-mode="dpad">Arrows</button>
   </div>
 
   <div id="pad" class="panel">
-    <div id="surface" aria-label="Тачпад">
+    <div id="surface" aria-label="Touchpad">
       <span class="ring"><i></i></span>
-      <b>Водите пальцем</b>
-      <span>Тап — клик<br>Долгий тап — меню страницы<br>Два пальца — прокрутка</span>
+      <b>Move your finger</b>
+      <span>Tap to click<br>Long tap for the page menu<br>Two fingers to scroll</span>
     </div>
-    <div id="strip" aria-label="Полоса прокрутки">
+    <div id="strip" aria-label="Scroll strip">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
-      <span><i></i><i></i><em>СКРОЛЛ</em><i></i><i></i></span>
+      <span><i></i><i></i><em>SCROLL</em><i></i><i></i></span>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </div>
     <svg id="coachArt" viewBox="0 0 346 300" aria-hidden="true"></svg>
-    <div id="coachCard" role="dialog" aria-label="Подсказка">
-      <span class="top"><span id="coachNum">Подсказка 1 из 3</span><span class="dots"><i></i><i></i><i></i></span></span>
+    <div id="coachCard" role="dialog" aria-label="Tip">
+      <span class="top"><span id="coachNum">Tip 1 of 3</span><span class="dots"><i></i><i></i><i></i></span></span>
       <span id="coachTitle" aria-live="polite"></span>
       <span id="coachHint"></span>
-      <span class="acts"><button type="button" id="coachTry">Попробовать</button><button type="button" id="coachSkip">Пропустить</button></span>
+      <span class="acts"><button type="button" id="coachTry">Try it</button><button type="button" id="coachSkip">Skip</button></span>
     </div>
   </div>
 
   <div id="dpad" class="panel hidden">
     <div class="wheel">
-      <button type="button" data-key="up" aria-label="Вверх" style="left:113px;top:10px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
-      <button type="button" data-key="down" aria-label="Вниз" style="left:113px;bottom:10px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-      <button type="button" data-key="left" aria-label="Влево" style="left:10px;top:113px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-      <button type="button" data-key="right" aria-label="Вправо" style="right:10px;top:113px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-      <button type="button" id="okBtn" class="okb" aria-label="OK, удерживайте — меню страницы">OK</button>
+      <button type="button" data-key="up" aria-label="Up" style="left:113px;top:10px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
+      <button type="button" data-key="down" aria-label="Down" style="left:113px;bottom:10px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button type="button" data-key="left" aria-label="Left" style="left:10px;top:113px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <button type="button" data-key="right" aria-label="Right" style="right:10px;top:113px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      <button type="button" id="okBtn" class="okb" aria-label="OK, hold for the page menu">OK</button>
     </div>
-    <span>На сайтах стрелки двигают курсор и листают у края.<br>Удерживайте OK — меню страницы.</span>
+    <span>On websites, the arrows move the cursor and scroll at the edge.<br>Hold OK for the page menu.</span>
   </div>
 
-  <nav aria-label="Навигация">
-    <button type="button" data-key="back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Назад</button>
-    <button type="button" data-key="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Домой</button>
-    <button type="button" id="kbBtn"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>Клавиатура</button>
-    <button type="button" id="mediaBtn" disabled><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>Медиа</button>
+  <nav aria-label="Navigation">
+    <button type="button" data-key="back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Back</button>
+    <button type="button" data-key="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</button>
+    <button type="button" id="kbBtn"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>Keyboard</button>
+    <button type="button" id="mediaBtn" disabled><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>Media</button>
   </nav>
 </section>
 
 <section id="link" class="screen sub hidden">
   <header>
-    <button class="icon back" type="button" aria-label="Назад к пульту"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
-    <h1>Отправить на ТВ</h1>
+    <button class="icon back" type="button" aria-label="Back to the remote"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+    <h1>Send to TV</h1>
   </header>
 
-  <div class="seg" id="sendSeg" role="group" aria-label="Что отправить">
-    <button type="button" data-tab="linkTab" class="on">Ссылка</button>
-    <button type="button" data-tab="textTab">Текст в поле</button>
+  <div class="seg" id="sendSeg" role="group" aria-label="What to send">
+    <button type="button" data-tab="linkTab" class="on">Link</button>
+    <button type="button" data-tab="textTab">Text in a field</button>
   </div>
 
   <form id="linkTab" style="display:contents">
-    <label for="url" class="lab">Адрес или запрос</label>
+    <label for="url" class="lab">Address or search</label>
     <div class="urlbox">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8C919A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
-      <input id="url" type="text" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ссылка или поиск">
-      <button id="urlClear" type="button" aria-label="Очистить"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      <input id="url" type="text" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Link or search">
+      <button id="urlClear" type="button" aria-label="Clear"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
     <div class="card nowcard">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8C919A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="m17 2-5 5-5-5"/></svg>
-      <span class="two"><small>Сейчас на телевизоре</small><b class="nowTitle">Главный экран</b></span>
-      <button class="mini nowStar hidden" type="button" aria-label="В избранное"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
+      <span class="two"><small>Now on the TV</small><b class="nowTitle">Home screen</b></span>
+      <button class="mini nowStar hidden" type="button" aria-label="Add to favorites"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
     </div>
-    <h2 class="h2 hidden" id="recentHead">Недавние</h2>
+    <h2 class="h2 hidden" id="recentHead">Recent</h2>
     <ul class="list" id="recentList"></ul>
     <div class="spacer"></div>
     <div class="tip">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D7FF3F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg>
-      <span>Ссылку из другого приложения: удерживайте поле адреса → <b>Вставить</b></span>
+      <span>Link from another app: hold the address field → <b>Paste</b></span>
     </div>
     <div class="load" role="status"><span class="ltext"></span><span class="lbar"><i></i></span></div>
     <button class="big" type="submit">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="m17 2-5 5-5-5"/></svg>
-      Открыть на телевизоре
+      Open on TV
     </button>
   </form>
 
   <form id="textTab" class="hidden" style="display:contents" onsubmit="return false">
-    <label for="kb2" class="lab">Текст для поля на телевизоре</label>
-    <input id="kb2" class="field live" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Печатайте — текст сразу на ТВ">
+    <label for="kb2" class="lab">Text for the field on the TV</label>
+    <input id="kb2" class="field live" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type, and it appears on the TV">
     <div class="card nowcard">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8C919A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="m17 2-5 5-5-5"/></svg>
-      <span class="two"><small><span class="kbon">Поле на ТВ выбрано — печатайте</span><span class="kboff">Сначала выберите поле на ТВ тачпадом</span></small><b class="nowTitle">Главный экран</b></span>
+      <span class="two"><small><span class="kbon">A field on the TV is selected. Start typing</span><span class="kboff">First pick a field on the TV with the touchpad</span></small><b class="nowTitle">Home screen</b></span>
     </div>
-    <p class="hint" style="margin-top:16px">Каждая буква сразу появляется на телевизоре. Стереть — ⌫ на клавиатуре телефона, отправить — Enter.</p>
+    <p class="hint" style="margin-top:16px">Every letter shows up on the TV right away. Use ⌫ on your phone keyboard to delete and Enter to send.</p>
   </form>
 </section>
 
 <section id="fav" class="screen sub hidden">
   <header>
-    <button class="icon back" type="button" aria-label="Назад к пульту"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
-    <h1>Избранное на ТВ</h1>
+    <button class="icon back" type="button" aria-label="Back to the remote"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+    <h1>TV favorites</h1>
   </header>
 
   <div class="now" id="favNow">
-    <span class="cap">Сейчас на телевизоре</span>
+    <span class="cap">Now on the TV</span>
     <span>
       <span class="thumb"><img id="favThumb" class="hidden" alt=""><svg id="favNoThumb" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></span>
       <span class="two"><b id="favNowTitle"></b><small id="favNowUrl"></small></span>
     </span>
     <button id="favToggle" class="btn" type="button">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>
-      <span id="favToggleText">Добавить на главный экран</span>
+      <span id="favToggleText">Add to the home screen</span>
     </button>
   </div>
 
   <form class="addrow" id="favForm">
-    <input id="favUrl" class="inp" type="text" inputmode="url" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Адрес сайта" placeholder="Или адрес: megogo.net">
-    <button class="btn dim" type="submit">Добавить</button>
+    <input id="favUrl" class="inp" type="text" inputmode="url" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Site address" placeholder="Or an address: megogo.net">
+    <button class="btn dim" type="submit">Add</button>
   </form>
   <div id="favRes" class="res" role="status" style="margin-top:12px"></div>
 
-  <span class="listhead"><span>На главном экране</span><span>порядок как на ТВ</span></span>
+  <span class="listhead"><span>On the home screen</span><span>same order as on the TV</span></span>
   <ul class="list" id="favList" style="gap:6px"></ul>
-  <p class="empty hidden" id="favEmpty">Пока пусто. Добавьте сайт, который открыт на телевизоре, или впишите адрес.</p>
+  <p class="empty hidden" id="favEmpty">Nothing here yet. Add the site that's open on the TV, or type an address.</p>
 </section>
 
 <section id="media" class="screen sub hidden">
   <header class="mhead">
-    <button class="icon back" type="button" aria-label="Вернуться к тачпаду"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
-    <span id="mName" class="ell">Сейчас на ТВ</span>
+    <button class="icon back" type="button" aria-label="Back to the touchpad"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+    <span id="mName" class="ell">Now on TV</span>
     <span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="m17 2-5 5-5-5"/></svg></span>
   </header>
 
-  <span class="chip" id="found"><span class="led on"></span>Нашли видео — пульт в режиме медиа</span>
+  <span class="chip" id="found"><span class="led on"></span>Found a video, the remote is in media mode</span>
 
   <div class="art"><img id="art" class="hidden" alt=""><svg id="noArt" width="48" height="48" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg></div>
 
-  <h2 id="mTitle">Видео</h2>
+  <h2 id="mTitle">Video</h2>
   <span id="mSite"></span>
 
-  <div class="bar" id="bar" role="slider" aria-label="Позиция"><i class="buf" id="barBuf"></i><i id="barFill"></i><b id="barKnob"></b></div>
+  <div class="bar" id="bar" role="slider" aria-label="Position"><i class="buf" id="barBuf"></i><i id="barFill"></i><b id="barKnob"></b></div>
   <div class="times"><span id="tNow">0:00</span><span id="tDur">0:00</span></div>
 
   <div class="mctl">
-    <button type="button" data-seek="-10" aria-label="Назад на 10 секунд"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><text x="12" y="15.6" text-anchor="middle" font-size="7.5" font-weight="700" font-family="Manrope, sans-serif" fill="currentColor" stroke="none">10</text></svg></button>
-    <button type="button" class="play" id="playBtn" aria-label="Пауза"></button>
-    <button type="button" data-seek="10" aria-label="Вперёд на 10 секунд"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><text x="12" y="15.6" text-anchor="middle" font-size="7.5" font-weight="700" font-family="Manrope, sans-serif" fill="currentColor" stroke="none">10</text></svg></button>
+    <button type="button" data-seek="-10" aria-label="Back 10 seconds"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><text x="12" y="15.6" text-anchor="middle" font-size="7.5" font-weight="700" font-family="Manrope, sans-serif" fill="currentColor" stroke="none">10</text></svg></button>
+    <button type="button" class="play" id="playBtn" aria-label="Pause"></button>
+    <button type="button" data-seek="10" aria-label="Forward 10 seconds"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><text x="12" y="15.6" text-anchor="middle" font-size="7.5" font-weight="700" font-family="Manrope, sans-serif" fill="currentColor" stroke="none">10</text></svg></button>
   </div>
 
-  <div class="swipe" id="swipe" aria-label="Жесты">
+  <div class="swipe" id="swipe" aria-label="Gestures">
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#D7FF3F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18"/><path d="m7 8-4 4 4 4"/><path d="m17 8 4 4-4 4"/></svg>
-    <span id="swipeHint">Свайп влево-вправо — перемотка<br>Вверх-вниз — громкость видео</span>
+    <span id="swipeHint">Swipe left or right to seek<br>Up or down for the volume</span>
     <span id="swipeVal"></span>
   </div>
 
   <div class="chips">
-    <button type="button" id="speedBtn" aria-label="Скорость">1×</button>
+    <button type="button" id="speedBtn" aria-label="Speed">1×</button>
     <span id="qChip" class="hidden"></span>
-    <button type="button" id="subsBtn" class="hidden" aria-label="Субтитры" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/></svg></button>
-    <button type="button" id="fullBtn" aria-label="Во весь экран"></button>
+    <button type="button" id="subsBtn" class="hidden" aria-label="Subtitles" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/></svg></button>
+    <button type="button" id="fullBtn" aria-label="Full screen"></button>
   </div>
 </section>
 
 <section id="settings" class="screen sub hidden">
   <header>
-    <button class="icon back" type="button" aria-label="Назад к пульту"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
-    <h1>Настройки</h1>
+    <button class="icon back" type="button" aria-label="Back to the remote"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+    <h1>Settings</h1>
   </header>
   <div class="stack">
-    <h3>DNS для браузера</h3>
-    <p class="hint">Действует только внутри divan — настройки телевизора и роутера не меняются.</p>
-    <label class="opt"><input type="radio" name="dns" value="sys"><span><b>Как в системе</b><small>DNS роутера или провайдера</small></span></label>
-    <label class="opt"><input type="radio" name="dns" value="cf"><span><b>Cloudflare</b><small>1.1.1.1 · быстрый, без фильтров</small></span></label>
-    <label class="opt"><input type="radio" name="dns" value="ag"><span><b>AdGuard</b><small>Режет рекламу и трекеры</small></span></label>
-    <label class="opt"><input type="radio" name="dns" value="q9"><span><b>Quad9</b><small>Блокирует вредоносные сайты</small></span></label>
-    <label class="opt"><input type="radio" name="dns" value="custom"><span><b>Свой сервер</b><small>DoH-адрес или IP</small></span></label>
-    <input id="dnsCustom" class="inp hidden" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://dns.example.com/dns-query" aria-label="Свой DNS-сервер">
+    <h3>DNS for the browser</h3>
+    <p class="hint">Works only inside divan. Your TV and router settings stay as they are.</p>
+    <label class="opt"><input type="radio" name="dns" value="sys"><span><b>System default</b><small>Your router's or ISP's DNS</small></span></label>
+    <label class="opt"><input type="radio" name="dns" value="cf"><span><b>Cloudflare</b><small>1.1.1.1 · fast, no filtering</small></span></label>
+    <label class="opt"><input type="radio" name="dns" value="ag"><span><b>AdGuard</b><small>Blocks ads and trackers</small></span></label>
+    <label class="opt"><input type="radio" name="dns" value="q9"><span><b>Quad9</b><small>Blocks malicious sites</small></span></label>
+    <label class="opt"><input type="radio" name="dns" value="custom"><span><b>Custom server</b><small>DoH address or IP</small></span></label>
+    <input id="dnsCustom" class="inp hidden" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://dns.example.com/dns-query" aria-label="Custom DNS server">
     <div id="dnsRes" class="res" role="status"></div>
     <button id="dnsApply" class="big" type="button" style="margin-top:2px">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="m17 2-5 5-5-5"/></svg>
-      Применить на ТВ
+      Apply on TV
     </button>
 
-    <h3>Прокси · VPN без системного VPN</h3>
-    <p class="hint">Весь трафик браузера пойдёт через ваш SOCKS5 или HTTP-прокси, и адреса сайтов тоже определяет он. Никаких системных разрешений и значка ключа.</p>
-    <div class="vstat"><span class="led" id="proxyLed"></span><span id="proxyStatus">Не настроен</span></div>
-    <input id="proxyUrl" class="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="socks5://логин:пароль@host:1080" aria-label="Адрес прокси">
-    <button id="proxyOn" class="btn" type="button">Проверить и включить</button>
-    <button id="proxyOff" class="btn dim" type="button">Выключить прокси</button>
+    <h3>Proxy · a VPN without the system VPN</h3>
+    <p class="hint">All browser traffic goes through your SOCKS5 or HTTP proxy, and it looks up site addresses too. No system permissions, no key icon.</p>
+    <div class="vstat"><span class="led" id="proxyLed"></span><span id="proxyStatus">Not set up</span></div>
+    <input id="proxyUrl" class="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="socks5://user:password@host:1080" aria-label="Proxy address">
+    <button id="proxyOn" class="btn" type="button">Check and turn on</button>
+    <button id="proxyOff" class="btn dim" type="button">Turn off proxy</button>
     <div id="proxyRes" class="res" role="status"></div>
 
     <h3>VPN · OpenVPN</h3>
-    <p class="hint">Через VPN пойдёт только браузер. При первом включении телевизор спросит разрешение — подтвердите пультом.</p>
-    <div class="vstat"><span class="led" id="vpnLed"></span><span id="vpnStatus">Профиль не загружен</span></div>
-    <label class="filebtn" for="ovpnFile" id="fileLabel">Выбрать файл .ovpn</label>
+    <p class="hint">Only the browser goes through the VPN. The first time, the TV asks for permission. Confirm it with the remote.</p>
+    <div class="vstat"><span class="led" id="vpnLed"></span><span id="vpnStatus">No profile uploaded</span></div>
+    <label class="filebtn" for="ovpnFile" id="fileLabel">Choose an .ovpn file</label>
     <input id="ovpnFile" type="file" accept=".ovpn,.conf,application/x-openvpn-profile,text/plain" class="hidden">
-    <input id="vpnUser" class="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Логин, если нужен" aria-label="Логин VPN">
-    <input id="vpnPass" class="inp" type="password" autocomplete="off" placeholder="Пароль, если нужен" aria-label="Пароль VPN">
-    <button id="vpnSave" class="btn dim" type="button">Сохранить профиль</button>
-    <button id="vpnToggle" class="btn" type="button">Включить VPN</button>
+    <input id="vpnUser" class="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Username, if needed" aria-label="VPN username">
+    <input id="vpnPass" class="inp" type="password" autocomplete="off" placeholder="Password, if needed" aria-label="VPN password">
+    <button id="vpnSave" class="btn dim" type="button">Save profile</button>
+    <button id="vpnToggle" class="btn" type="button">Turn on VPN</button>
     <div id="vpnRes" class="res" role="status"></div>
 
     <div id="browserSec" class="stack hidden" style="margin:0;padding:0">
-      <h3>Браузер</h3>
-      <span class="seglab">Поиск</span>
-      <div class="seg" id="searchSeg" role="group" aria-label="Поиск">
+      <h3>Browser</h3>
+      <span class="seglab">Search</span>
+      <div class="seg" id="searchSeg" role="group" aria-label="Search">
         <button type="button" data-v="google">Google</button>
         <button type="button" data-v="ddg">DuckDuckGo</button>
         <button type="button" data-v="bing">Bing</button>
       </div>
-      <span class="seglab">Клавиатура телевизора</span>
-      <div class="seg" id="kbSeg" role="group" aria-label="Клавиатура телевизора">
-        <button type="button" data-v="nophone">Без телефона</button>
-        <button type="button" data-v="always">Всегда</button>
-        <button type="button" data-v="never">Никогда</button>
+      <span class="seglab">TV keyboard</span>
+      <div class="seg" id="kbSeg" role="group" aria-label="TV keyboard">
+        <button type="button" data-v="nophone">No phone</button>
+        <button type="button" data-v="always">Always</button>
+        <button type="button" data-v="never">Never</button>
       </div>
       <div class="set">
-        <span><b>Предлагать видео во весь экран</b><small>Когда на странице находится видео</small></span>
-        <button type="button" class="sw" id="vpSw" role="switch" aria-checked="true" aria-label="Предлагать видео во весь экран"></button>
+        <span><b>Offer full screen for videos</b><small>When a page has a video</small></span>
+        <button type="button" class="sw" id="vpSw" role="switch" aria-checked="true" aria-label="Offer full screen for videos"></button>
       </div>
-      <button id="revoke" class="btn danger" type="button">Отключить все телефоны</button>
+      <button id="revoke" class="btn danger" type="button">Disconnect all phones</button>
       <p class="hint" id="phonesNote"></p>
     </div>
 
-    <h3>Пульт</h3>
-    <button id="coachAgain" class="btn dim" type="button">Показать подсказки</button>
+    <h3>Remote</h3>
+    <button id="coachAgain" class="btn dim" type="button">Show tips</button>
   </div>
 </section>
 
 <script>
+// The page is in English; RU has the Russian for each of its strings, keyed by the English. The phone's browser language picks it; English otherwise.
+const RU = {
+  'divan · remote': 'divan · пульт',
+  'Enter the code from the TV screen': 'Введите код с экрана телевизора',
+  'Connect': 'Подключить',
+  'TV': 'Телевизор',
+  'Connecting…': 'Подключаемся…',
+  'Settings': 'Настройки',
+  'Link or search': 'Ссылка или поиск',
+  'TV favorites': 'Избранное на ТВ',
+  'Text for the field on the TV': 'Текст для поля на телевизоре',
+  'Type, and it appears on the TV': 'Печатайте — текст сразу на ТВ',
+  'Control mode': 'Режим управления',
+  'Touchpad': 'Тачпад',
+  'Arrows': 'Стрелки',
+  'Move your finger': 'Водите пальцем',
+  'Tap to click': 'Тап — клик',
+  'Long tap for the page menu': 'Долгий тап — меню страницы',
+  'Two fingers to scroll': 'Два пальца — прокрутка',
+  'Scroll strip': 'Полоса прокрутки',
+  'SCROLL': 'СКРОЛЛ',
+  'Tip 1 of 3': 'Подсказка 1 из 3',
+  'Tip': 'Подсказка',
+  'Try it': 'Попробовать',
+  'Skip': 'Пропустить',
+  'Up': 'Вверх',
+  'Down': 'Вниз',
+  'Left': 'Влево',
+  'Right': 'Вправо',
+  'OK, hold for the page menu': 'OK, удерживайте — меню страницы',
+  'On websites, the arrows move the cursor and scroll at the edge.': 'На сайтах стрелки двигают курсор и листают у края.',
+  'Hold OK for the page menu.': 'Удерживайте OK — меню страницы.',
+  'Navigation': 'Навигация',
+  'Back': 'Назад',
+  'Home': 'Домой',
+  'Keyboard': 'Клавиатура',
+  'Media': 'Медиа',
+  'Back to the remote': 'Назад к пульту',
+  'Send to TV': 'Отправить на ТВ',
+  'What to send': 'Что отправить',
+  'Link': 'Ссылка',
+  'Text in a field': 'Текст в поле',
+  'Address or search': 'Адрес или запрос',
+  'Clear': 'Очистить',
+  'Now on the TV': 'Сейчас на телевизоре',
+  'Home screen': 'Главный экран',
+  'Add to favorites': 'В избранное',
+  'Recent': 'Недавние',
+  'Link from another app: hold the address field →': 'Ссылку из другого приложения: удерживайте поле адреса →',
+  'Paste': 'Вставить',
+  'Open on TV': 'Открыть на телевизоре',
+  'A field on the TV is selected. Start typing': 'Поле на ТВ выбрано — печатайте',
+  'First pick a field on the TV with the touchpad': 'Сначала выберите поле на ТВ тачпадом',
+  'Every letter shows up on the TV right away. Use ⌫ on your phone keyboard to delete and Enter to send.': 'Каждая буква сразу появляется на телевизоре. Стереть — ⌫ на клавиатуре телефона, отправить — Enter.',
+  'Add to the home screen': 'Добавить на главный экран',
+  'Or an address: megogo.net': 'Или адрес: megogo.net',
+  'Site address': 'Адрес сайта',
+  'Add': 'Добавить',
+  'On the home screen': 'На главном экране',
+  'same order as on the TV': 'порядок как на ТВ',
+  'Nothing here yet. Add the site that\'s open on the TV, or type an address.': 'Пока пусто. Добавьте сайт, который открыт на телевизоре, или впишите адрес.',
+  'Back to the touchpad': 'Вернуться к тачпаду',
+  'Now on TV': 'Сейчас на ТВ',
+  'Found a video, the remote is in media mode': 'Нашли видео — пульт в режиме медиа',
+  'Video': 'Видео',
+  'Position': 'Позиция',
+  'Back 10 seconds': 'Назад на 10 секунд',
+  'Pause': 'Пауза',
+  'Forward 10 seconds': 'Вперёд на 10 секунд',
+  'Gestures': 'Жесты',
+  'Swipe left or right to seek': 'Свайп влево-вправо — перемотка',
+  'Up or down for the volume': 'Вверх-вниз — громкость видео',
+  'Speed': 'Скорость',
+  'Subtitles': 'Субтитры',
+  'Full screen': 'Во весь экран',
+  'DNS for the browser': 'DNS для браузера',
+  'Works only inside divan. Your TV and router settings stay as they are.': 'Действует только внутри divan — настройки телевизора и роутера не меняются.',
+  'System default': 'Как в системе',
+  'Your router\'s or ISP\'s DNS': 'DNS роутера или провайдера',
+  '1.1.1.1 · fast, no filtering': '1.1.1.1 · быстрый, без фильтров',
+  'Blocks ads and trackers': 'Режет рекламу и трекеры',
+  'Blocks malicious sites': 'Блокирует вредоносные сайты',
+  'Custom server': 'Свой сервер',
+  'DoH address or IP': 'DoH-адрес или IP',
+  'Custom DNS server': 'Свой DNS-сервер',
+  'Apply on TV': 'Применить на ТВ',
+  'Proxy · a VPN without the system VPN': 'Прокси · VPN без системного VPN',
+  'All browser traffic goes through your SOCKS5 or HTTP proxy, and it looks up site addresses too. No system permissions, no key icon.': 'Весь трафик браузера пойдёт через ваш SOCKS5 или HTTP-прокси, и адреса сайтов тоже определяет он. Никаких системных разрешений и значка ключа.',
+  'Not set up': 'Не настроен',
+  'socks5://user:password@host:1080': 'socks5://логин:пароль@host:1080',
+  'Proxy address': 'Адрес прокси',
+  'Check and turn on': 'Проверить и включить',
+  'Turn off proxy': 'Выключить прокси',
+  'Only the browser goes through the VPN. The first time, the TV asks for permission. Confirm it with the remote.': 'Через VPN пойдёт только браузер. При первом включении телевизор спросит разрешение — подтвердите пультом.',
+  'No profile uploaded': 'Профиль не загружен',
+  'Choose an .ovpn file': 'Выбрать файл .ovpn',
+  'Username, if needed': 'Логин, если нужен',
+  'Password, if needed': 'Пароль, если нужен',
+  'VPN username': 'Логин VPN',
+  'VPN password': 'Пароль VPN',
+  'Save profile': 'Сохранить профиль',
+  'Turn on VPN': 'Включить VPN',
+  'Browser': 'Браузер',
+  'Search': 'Поиск',
+  'TV keyboard': 'Клавиатура телевизора',
+  'No phone': 'Без телефона',
+  'Always': 'Всегда',
+  'Never': 'Никогда',
+  'Offer full screen for videos': 'Предлагать видео во весь экран',
+  'When a page has a video': 'Когда на странице находится видео',
+  'Disconnect all phones': 'Отключить все телефоны',
+  'Remote': 'Пульт',
+  'Show tips': 'Показать подсказки',
+  'Connected': 'Подключено',
+  'proxy': 'прокси',
+  'No connection to the TV…': 'Нет связи с телевизором…',
+  'Wrong code': 'Неверный код',
+  'The TV isn\'t responding': 'Телевизор не отвечает',
+  'Remove from the home screen': 'Убрать с главного экрана',
+  'Adding…': 'Добавляем…',
+  'Move up': 'Выше',
+  'Move down': 'Ниже',
+  'Remove': 'Убрать',
+  'Play': 'Играть',
+  'Exit full screen': 'Выйти из полноэкранного режима',
+  'live': 'эфир',
+  '{0} s': '{0} с',
+  'Volume {0}%': 'Громкость {0}%',
+  'Quieter': 'Тише',
+  'Louder': 'Громче',
+  'Turn off VPN': 'Выключить VPN',
+  'on': 'включён',
+  'off': 'выключен',
+  'Turn on again': 'Включить снова',
+  'While the proxy is on, it looks up site addresses': 'Пока включён прокси, адреса сайтов определяет он',
+  'Connected now: {0}': 'Сейчас подключены: {0}',
+  'phone': 'телефон',
+  'Disconnect all phones? This one too. To use it again, enter the new code from the TV screen.': 'Отключить все телефоны? Этот тоже: чтобы снова управлять, введите новый код с экрана телевизора.',
+  'Checking the server…': 'Проверяем сервер…',
+  'Choose an .ovpn file first': 'Сначала выберите файл .ovpn',
+  'Checking the profile…': 'Проверяем профиль…',
+  'Checking the proxy…': 'Проверяем прокси…',
+  'Couldn\'t open: {0}': 'Не открылось: {0}',
+  'Opened on the TV': 'Открыто на телевизоре',
+  'Opening on TV{0}…': 'Открывается на ТВ{0}…',
+  'No connection to the TV': 'Нет связи с телевизором',
+  'Sending to the TV…': 'Отправляю на телевизор…',
+  'The TV didn\'t respond': 'Телевизор не ответил',
+  'Swipe, and the cursor moves on\u00a0the TV': 'Проведите пальцем — на\u00a0телевизоре поедет курсор',
+  'Next: clicking, and scrolling with two fingers.': 'Дальше покажем клик и прокрутку двумя пальцами.',
+  'Tap to click on\u00a0the TV': 'Тапните — это клик на\u00a0телевизоре',
+  'Move the cursor over a link and tap the touchpad.': 'Наведите курсор на ссылку и коснитесь тачпада.',
+  'Two fingers scroll the page': 'Двумя пальцами — прокрутка страницы',
+  'Move them up or down, like on your phone screen.': 'Ведите вверх или вниз, как по экрану телефона.',
+  'Tip {0} of {1}': 'Подсказка {0} из {1}',
+};
+const L = /^ru\b/i.test(navigator.language) ? RU : {};
+function tr(s, ...a) { return (L[s] || s).replace(/\{(\d)\}/g, (_, i) => a[i]); }
+// The static markup in the page's language: text nodes, placeholders and labels.
+function translate(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) { const s = n.nodeValue.trim(); if (L[s]) n.nodeValue = n.nodeValue.replace(s, () => L[s]); }
+  for (const e of root.querySelectorAll('[placeholder],[aria-label]')) for (const a of ['placeholder', 'aria-label']) {
+    const v = e.getAttribute(a);
+    if (v && L[v]) e.setAttribute(a, L[v]);
+  }
+}
+if (L === RU) { document.documentElement.lang = 'ru'; document.title = tr(document.title); translate(document.body); }
+
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const Z = '​'; // sentinel in the keyboard field, so a backspace on "empty" still reaches the TV
@@ -504,9 +675,9 @@ $$('.back').forEach(b => b.onclick = back);
 function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 function status(text, ok) { $('#status').textContent = text; document.body.classList.toggle('ok', ok); }
 function connected() {
-  let t = 'Подключено';
+  let t = tr('Connected');
   if (state?.dns?.id && state.dns.id !== 'sys' && state.dns.name) t += ' · DNS ' + state.dns.name;
-  if (state?.proxy?.on) t += ' · прокси';
+  if (state?.proxy?.on) t += ' · ' + tr('proxy');
   if (state?.vpn?.on) t += ' · VPN';
   status(t, true);
 }
@@ -546,13 +717,13 @@ function connect(code) {
   s.onmessage = e => { try { onMessage(JSON.parse(e.data)); } catch (err) { console.error(err); } };
   s.onclose = async () => {
     if (ws !== s) return;
-    status('Нет связи с телевизором…', false);
+    status(tr('No connection to the TV…'), false);
     if (!opened) {
       // The socket never opened. If the page itself still loads, the TV is up and rejected the key or code.
       const up = await fetch('/', { cache: 'no-store' }).then(r => r.ok, () => false);
-      if (up && code) { $('#err').textContent = 'Неверный код'; $('#code').value = ''; drawCode(); return; }
+      if (up && code) { $('#err').textContent = tr('Wrong code'); $('#code').value = ''; drawCode(); return; }
       if (up) { key = ''; localStorage.removeItem('divanKey'); show('pair'); return; }
-      if (code) { $('#err').textContent = 'Телевизор не отвечает'; return; }
+      if (code) { $('#err').textContent = tr("The TV isn't responding"); return; }
     }
     setTimeout(() => connect(), 1500);
   };
@@ -563,8 +734,8 @@ function onMessage(m) {
   const t = m.t;
   if (t === 'hello') {
     key = m.k; localStorage.divanKey = key;
-    $('#name').textContent = m.name || 'Телевизор';
-    $('#mName').textContent = 'Сейчас на ТВ · ' + (m.name || 'Телевизор');
+    $('#name').textContent = m.name || tr('TV');
+    $('#mName').textContent = tr('Now on TV') + ' · ' + (m.name || tr('TV'));
   }
   if (t === 'page') { page = { url: m.url || '', title: m.title || '' }; drawPage(); }
   if (t === 'video') onVideo(m);
@@ -581,7 +752,7 @@ function onMessage(m) {
 function favIndex() { return favs && page.url ? favs.findIndex(f => f.u === page.url) : -1; }
 function drawPage() {
   const home = !page.url, title = page.title || hostOf(page.url) || page.url;
-  for (const b of $$('.nowTitle')) b.textContent = home ? 'Главный экран' : title;
+  for (const b of $$('.nowTitle')) b.textContent = home ? tr('Home screen') : title;
   for (const b of $$('.nowStar')) b.classList.toggle('hidden', home || !favs);
   $('#favNow').classList.toggle('hidden', home);
   $('#favNowTitle').textContent = title;
@@ -591,7 +762,7 @@ function drawPage() {
   img.classList.toggle('hidden', !pic);
   $('#favNoThumb').classList.toggle('hidden', pic);
   const inFavs = favIndex() >= 0;
-  $('#favToggleText').textContent = inFavs ? 'Убрать с главного экрана' : 'Добавить на главный экран';
+  $('#favToggleText').textContent = tr(inFavs ? 'Remove from the home screen' : 'Add to the home screen');
   $('#favToggle').classList.toggle('dim', inFavs);
 }
 $('#favToggle').onclick = () => {
@@ -603,7 +774,7 @@ $('#favForm').onsubmit = e => {
   e.preventDefault();
   const u = $('#favUrl').value.trim();
   if (!u) return;
-  pending($('#favRes'), 'Добавляем…');
+  pending($('#favRes'), tr('Adding…'));
   send({ t: 'fav', op: 'add', u });
   $('#favUrl').value = '';
   $('#favUrl').blur();
@@ -616,12 +787,12 @@ function drawFavs() {
     const host = f.host || hostOf(f.u), li = el('li', 'fav');
     li.append(mono('mono', f.t || host, host), el('span', 'name', f.t || host || f.u));
     for (const [svg, label, msg, off] of [
-      [ICON.up, 'Выше', { op: 'move', i, d: -1 }, i === 0],
-      [ICON.down, 'Ниже', { op: 'move', i, d: 1 }, i === list.length - 1],
-      [ICON.x, 'Убрать', { op: 'remove', i }, false],
+      [ICON.up, 'Move up', { op: 'move', i, d: -1 }, i === 0],
+      [ICON.down, 'Move down', { op: 'move', i, d: 1 }, i === list.length - 1],
+      [ICON.x, 'Remove', { op: 'remove', i }, false],
     ]) {
       const b = el('button', 'ib');
-      b.type = 'button'; b.disabled = off; b.setAttribute('aria-label', label); b.append(icon(svg));
+      b.type = 'button'; b.disabled = off; b.setAttribute('aria-label', tr(label)); b.append(icon(svg));
       b.onclick = () => { send({ t: 'fav', ...msg }); buzz(8); };
       li.append(b);
     }
@@ -663,17 +834,17 @@ function onVideo(m) {
 function drawVideo() {
   const m = video;
   if (!m) return;
-  $('#mTitle').textContent = m.title || page.title || 'Видео';
+  $('#mTitle').textContent = m.title || page.title || tr('Video');
   const q = m.h > 0 ? m.h + 'p' : '';
   $('#mSite').textContent = [hostOf(m.src) || hostOf(page.url), q].filter(Boolean).join(' · ');
   $('#qChip').textContent = q;
   $('#qChip').classList.toggle('hidden', !q);
   drawBar();
   setIcon($('#playBtn'), m.playing ? ICON.pause : ICON.play);
-  $('#playBtn').setAttribute('aria-label', m.playing ? 'Пауза' : 'Играть');
-  $('#speedBtn').textContent = String(m.rate || 1).replace('.', ',') + '×';
+  $('#playBtn').setAttribute('aria-label', tr(m.playing ? 'Pause' : 'Play'));
+  $('#speedBtn').textContent = (m.rate || 1).toLocaleString(L === RU ? 'ru' : 'en') + '×';
   setIcon($('#fullBtn'), m.full ? ICON.unfull : ICON.full);
-  $('#fullBtn').setAttribute('aria-label', m.full ? 'Выйти из полноэкранного режима' : 'Во весь экран');
+  $('#fullBtn').setAttribute('aria-label', tr(m.full ? 'Exit full screen' : 'Full screen'));
   $('#subsBtn').classList.toggle('hidden', m.subs == null);
   $('#subsBtn').classList.toggle('on', m.subs === true);
   $('#subsBtn').setAttribute('aria-pressed', String(m.subs === true));
@@ -684,7 +855,8 @@ function drawBar() {
   $('#barFill').style.width = $('#barKnob').style.left = f * 100 + '%';
   $('#barBuf').style.width = (d && m.buf > 0 ? Math.min(1, m.buf / d) : 0) * 100 + '%';
   $('#tNow').textContent = clock(scrub === null ? m?.time : f * d);
-  $('#tDur').textContent = d ? clock(d) : 'эфир';
+  $('#tDur').textContent = d ? clock(d) : tr('live');
+  $('#bar').classList.toggle('off', !d); // live or unknown length: nothing to seek along
 }
 function drawArt() {
   const img = $('#art');
@@ -729,13 +901,13 @@ sw.addEventListener('pointermove', e => {
   if (!sg) return;
   const dx = sg.dx = e.clientX - sg.x, dy = e.clientY - sg.y;
   if (!sg.axis && Math.hypot(dx, dy) > 12) sg.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-  if (sg.axis === 'x') { const s = Math.round(dx / 10); swipeText((s < 0 ? '−' : '+') + Math.abs(s) + ' с'); }
+  if (sg.axis === 'x') { const s = Math.round(dx / 10); swipeText(tr('{0} s', (s < 0 ? '−' : '+') + Math.abs(s))); }
   if (sg.axis === 'y') {
     const steps = Math.trunc(-dy / 40);
     while (sg.steps !== steps) { const d = steps > sg.steps ? 1 : -1; sg.steps += d; send({ t: 'media', c: 'vol', d: d / 10 }); buzz(5); }
     swipeText(typeof sg.v0 === 'number'
-      ? 'Громкость ' + Math.round(Math.min(1, Math.max(0, sg.v0 + sg.steps / 10)) * 100) + '%'
-      : sg.steps < 0 ? 'Тише' : 'Громче');
+      ? tr('Volume {0}%', Math.round(Math.min(1, Math.max(0, sg.v0 + sg.steps / 10)) * 100))
+      : tr(sg.steps < 0 ? 'Quieter' : 'Louder'));
   }
 });
 sw.addEventListener('pointerup', () => {
@@ -753,17 +925,17 @@ function onState(m) {
   if (id === 'custom' && !$('#dnsCustom').value) $('#dnsCustom').value = dns.url || '';
   $('#dnsCustom').classList.toggle('hidden', id !== 'custom');
   const v = m.vpn || {};
-  $('#vpnStatus').textContent = v.has ? `${v.name} · ${v.text}` : 'Профиль не загружен';
+  $('#vpnStatus').textContent = v.has ? `${v.name} · ${v.text}` : tr('No profile uploaded');
   $('#vpnLed').classList.toggle('on', !!v.on);
-  $('#vpnToggle').textContent = v.on ? 'Выключить VPN' : 'Включить VPN';
+  $('#vpnToggle').textContent = tr(v.on ? 'Turn off VPN' : 'Turn on VPN');
   $('#vpnToggle').disabled = !v.has;
   if (v.user && !$('#vpnUser').value) $('#vpnUser').value = v.user;
   const p = m.proxy || {};
-  $('#proxyStatus').textContent = p.label ? `${p.label} · ${p.on ? 'включён' : 'выключен'}` : 'Не настроен';
+  $('#proxyStatus').textContent = p.label ? p.label + ' · ' + tr(p.on ? 'on' : 'off') : tr('Not set up');
   $('#proxyLed').classList.toggle('on', !!p.on);
-  $('#proxyOn').textContent = p.label && !$('#proxyUrl').value ? 'Включить снова' : 'Проверить и включить';
+  $('#proxyOn').textContent = tr(p.label && !$('#proxyUrl').value ? 'Turn on again' : 'Check and turn on');
   $('#proxyOff').classList.toggle('hidden', !p.on);
-  if (p.on && !$('#dnsRes').textContent) res($('#dnsRes'), true, 'Пока включён прокси, адреса сайтов определяет он');
+  if (p.on && !$('#dnsRes').textContent) res($('#dnsRes'), true, tr('While the proxy is on, it looks up site addresses'));
   const s = m.settings; // absent on an older TV build: then the TV can't take `set` anyway
   $('#browserSec').classList.toggle('hidden', !s);
   if (s) {
@@ -772,7 +944,7 @@ function onState(m) {
     $('#vpSw').setAttribute('aria-checked', String(s.videoPrompt !== false));
   }
   $('#phonesNote').textContent = Array.isArray(m.phones) && m.phones.length
-    ? 'Сейчас подключены: ' + m.phones.map(x => x.name || 'телефон').join(', ') : '';
+    ? tr('Connected now: {0}', m.phones.map(x => x.name || tr('phone')).join(', ')) : '';
   if (ws && ws.readyState === 1) connected();
 }
 function pick(seg, v) { for (const b of $$(seg + ' button')) b.classList.toggle('on', b.dataset.v === v); }
@@ -786,12 +958,12 @@ $('#vpSw').onclick = e => {
 };
 // The TV drops every phone and makes a new key; our reconnect then fails and lands on the pairing screen.
 $('#revoke').onclick = () => {
-  if (confirm('Отключить все телефоны? Этот тоже: чтобы снова управлять, введите новый код с экрана телевизора.')) send({ t: 'revoke' });
+  if (confirm(tr('Disconnect all phones? This one too. To use it again, enter the new code from the TV screen.'))) send({ t: 'revoke' });
 };
 $$('input[name=dns]').forEach(r => r.onchange = () => $('#dnsCustom').classList.toggle('hidden', r.value !== 'custom' || !r.checked));
 $('#dnsApply').onclick = () => {
   const id = $('input[name=dns]:checked')?.value || 'sys';
-  pending($('#dnsRes'), 'Проверяем сервер…');
+  pending($('#dnsRes'), tr('Checking the server…'));
   send({ t: 'dns', id, url: $('#dnsCustom').value.trim() });
 };
 $('#ovpnFile').onchange = async e => {
@@ -801,13 +973,13 @@ $('#ovpnFile').onchange = async e => {
   $('#fileLabel').textContent = f.name;
 };
 $('#vpnSave').onclick = () => {
-  if (!vpnFile) return res($('#vpnRes'), false, 'Сначала выберите файл .ovpn');
-  pending($('#vpnRes'), 'Проверяем профиль…');
+  if (!vpnFile) return res($('#vpnRes'), false, tr('Choose an .ovpn file first'));
+  pending($('#vpnRes'), tr('Checking the profile…'));
   send({ t: 'vpnconf', name: vpnFile.name, text: vpnFile.text, user: $('#vpnUser').value.trim(), pass: $('#vpnPass').value });
 };
 $('#vpnToggle').onclick = () => send({ t: 'vpn', on: !state?.vpn?.on });
 $('#proxyOn').onclick = () => {
-  pending($('#proxyRes'), 'Проверяем прокси…');
+  pending($('#proxyRes'), tr('Checking the proxy…'));
   send({ t: 'proxy', on: true, url: $('#proxyUrl').value.trim() }); // empty = the one saved on the TV
   $('#proxyUrl').value = '';
 };
@@ -827,7 +999,7 @@ function drawCode() {
 for (const ev of ['input', 'focus', 'blur']) $('#code').addEventListener(ev, drawCode);
 $('#code').addEventListener('input', e => { if (e.target.value.length === 4) $('#pairBtn').click(); });
 
-// --- what's happening on the TV after "Открыть" (and after any link click): in the URL bar and on the Link screen ---
+// --- what's happening on the TV after "Open on TV" (and after any link click): in the URL bar and on the Link screen ---
 let loadHide = 0, loadWait = 0;
 function showLoad(text, cls, p) { // p: null = still waiting (moving stripe), number = percent, -1 = no bar
   clearTimeout(loadHide);
@@ -842,18 +1014,18 @@ function showLoad(text, cls, p) { // p: null = still waiting (moving stripe), nu
 function hideLoad(ms) { clearTimeout(loadHide); loadHide = setTimeout(() => document.body.classList.remove('loading'), ms); }
 function onLoad(m) {
   clearTimeout(loadWait);
-  if (m.err) { showLoad('Не открылось: ' + m.err, 'bad', -1); hideLoad(5000); }
-  else if (m.p >= 100) { showLoad('Открыто на телевизоре', 'good', 100); hideLoad(1500); }
-  else showLoad('Открывается на ТВ' + (m.host ? ' · ' + m.host : '') + '…', '', Math.max(m.p || 0, 8));
+  if (m.err) { showLoad(tr("Couldn't open: {0}", m.err), 'bad', -1); hideLoad(5000); }
+  else if (m.p >= 100) { showLoad(tr('Opened on the TV'), 'good', 100); hideLoad(1500); }
+  else showLoad(tr('Opening on TV{0}…', m.host ? ' · ' + m.host : ''), '', Math.max(m.p || 0, 8));
 }
 function openUrl(u) {
   $('#url').blur();
-  if (!ws || ws.readyState !== 1) { showLoad('Нет связи с телевизором', 'bad', -1); return hideLoad(4000); }
+  if (!ws || ws.readyState !== 1) { showLoad(tr('No connection to the TV'), 'bad', -1); return hideLoad(4000); }
   send({ t: 'open', u });
   buzz(15);
-  showLoad('Отправляю на телевизор…', '', null);
+  showLoad(tr('Sending to the TV…'), '', null);
   clearTimeout(loadWait);
-  loadWait = setTimeout(() => { showLoad('Телевизор не ответил', 'bad', -1); hideLoad(4000); }, 5000);
+  loadWait = setTimeout(() => { showLoad(tr("The TV didn't respond"), 'bad', -1); hideLoad(4000); }, 5000);
 }
 $('#linkTab').onsubmit = e => { e.preventDefault(); const u = $('#url').value.trim(); if (u) openUrl(u); };
 $('#urlClear').onclick = () => { $('#url').value = ''; $('#url').focus(); };
@@ -920,11 +1092,11 @@ surface.addEventListener('touchcancel', touchEnd, { passive: false });
 const FINGER = (x, y) => `<circle cx="${x}" cy="${y}" r="24" fill="#D7FF3F" fill-opacity=".25"/><circle cx="${x}" cy="${y}" r="11" fill="#D7FF3F"/>`;
 const TRAIL = 'fill="none" stroke="#D7FF3F" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9"';
 const COACH = [
-  ['Проведите пальцем — на\u00a0телевизоре поедет курсор', 'Дальше покажем клик и прокрутку двумя пальцами.',
+  ['Swipe, and the cursor moves on\u00a0the TV', 'Next: clicking, and scrolling with two fingers.',
     `<path d="M60 280C100 180 190 240 250 100" ${TRAIL}/>${FINGER(250, 100)}`],
-  ['Тапните — это клик на\u00a0телевизоре', 'Наведите курсор на ссылку и коснитесь тачпада.',
+  ['Tap to click on\u00a0the TV', 'Move the cursor over a link and tap the touchpad.',
     `<circle cx="173" cy="130" r="54" fill="none" stroke="#D7FF3F" stroke-opacity=".2" stroke-width="2"/><circle cx="173" cy="130" r="38" fill="none" stroke="#D7FF3F" stroke-opacity=".45" stroke-width="2"/>${FINGER(173, 130)}`],
-  ['Двумя пальцами — прокрутка страницы', 'Ведите вверх или вниз, как по экрану телефона.',
+  ['Two fingers scroll the page', 'Move them up or down, like on your phone screen.',
     `<path d="M148 260V110M198 260V110" ${TRAIL}/>${FINGER(148, 110)}${FINGER(198, 110)}`],
 ];
 let coachStep = 0, coachMoved = 0; // 0 = no hints showing
@@ -936,10 +1108,10 @@ function startCoach() {
 }
 function drawCoach() {
   const [title, hint, art] = COACH[coachStep - 1];
-  $('#coachNum').textContent = `Подсказка ${coachStep} из ${COACH.length}`;
+  $('#coachNum').textContent = tr('Tip {0} of {1}', coachStep, COACH.length);
   $$('.dots i').forEach((d, i) => d.classList.toggle('on', i === coachStep - 1));
-  $('#coachTitle').textContent = title;
-  $('#coachHint').textContent = hint;
+  $('#coachTitle').textContent = tr(title);
+  $('#coachHint').textContent = tr(hint);
   $('#coachArt').innerHTML = art;
   document.body.classList.add('coachcard');
 }

@@ -61,7 +61,7 @@ fun prettyUrl(url: String?): CharSequence {
     return SpannableStringBuilder(host).append(rest, ForegroundColorSpan(MUTED), 0)
 }
 
-/** Icon + text pill: the "Управление с телефона" chip and the top-right media toast. */
+/** Icon + text pill: the "Controlled from your phone" chip and the top-right media toast. */
 fun Context.chip(iconRes: Int, text: String, bg: Int, border: Boolean) = LinearLayout(this).apply {
     gravity = Gravity.CENTER_VERTICAL
     background = rounded(bg, dp(16f).toFloat(), if (border) maxOf(1, dp(0.5f)) else 0, LINE)
@@ -185,17 +185,17 @@ class HintPill(ctx: Context) : LinearLayout(ctx) {
     fun show(phone: Boolean) {
         removeAllViews()
         val items = if (phone) listOf(
-            R.drawable.ic_cursor to "Водите пальцем — курсор",
-            R.drawable.ic_updown to "Два пальца — прокрутка",
-            R.drawable.ic_keyboard to "Поле ввода — печатайте на телефоне",
+            R.drawable.ic_cursor to R.string.hint_swipe,
+            R.drawable.ic_updown to R.string.hint_two_fingers,
+            R.drawable.ic_keyboard to R.string.hint_type,
         ) else listOf(
-            R.drawable.ic_cursor to "Стрелки — курсор",
-            R.drawable.ic_full to "OK — клик",
-            R.drawable.ic_sliders to "Меню — меню страницы",
+            R.drawable.ic_cursor to R.string.hint_arrows,
+            R.drawable.ic_full to R.string.hint_ok,
+            R.drawable.ic_sliders to R.string.hint_menu,
         )
         items.forEachIndexed { i, (res, text) ->
             addView(context.icon(res, ACCENT), lp(context.dp(13f), context.dp(13f)).apply { if (i > 0) leftMargin = context.dp(20f) })
-            addView(context.label(11f, 500).apply { this.text = text }, lp(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = context.dp(6f) })
+            addView(context.label(11f, 500).apply { setText(text) }, lp(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = context.dp(6f) })
         }
         fadeIn()
         removeCallbacks(hide)
@@ -208,12 +208,12 @@ class HintPill(ctx: Context) : LinearLayout(ctx) {
     }
 }
 
-/** "Открыть во весь экран?" card (design VideoFound). [done] runs once when it goes away: true = the user chose full screen. */
+/** "Watch full screen?" card (design VideoFound). [done] runs once when it goes away: true = the user chose full screen. */
 class VideoCard(ctx: Context, private val done: (Boolean) -> Unit) : FrameLayout(ctx) {
     var shown = false
         private set
     private val sub = ctx.label(11f, 500, MUTED).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
-    private val yesText = ctx.label(12f, 700).apply { text = "Во весь экран" }
+    private val yesText = ctx.label(12f, 700).apply { setText(R.string.video_full) }
     private val yes = LinearLayout(ctx).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(ctx.dp(21f), 0, ctx.dp(13f), 0)
@@ -227,7 +227,7 @@ class VideoCard(ctx: Context, private val done: (Boolean) -> Unit) : FrameLayout
         }, lp(WRAP_CONTENT, ctx.dp(24f)).apply { leftMargin = ctx.dp(8f) })
     }
     private val no = ctx.label(12f, 600).apply {
-        text = "Не сейчас"
+        setText(R.string.video_not_now)
         gravity = Gravity.CENTER
         setPadding(ctx.dp(21f), 0, ctx.dp(21f), 0)
     }
@@ -247,7 +247,7 @@ class VideoCard(ctx: Context, private val done: (Boolean) -> Unit) : FrameLayout
             }, lp(ctx.dp(44f), ctx.dp(44f)))
             addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(ctx.label(16f, 700).apply { text = "Открыть во весь экран?"; maxLines = 2; setLineSpacing(0f, 0.95f) })
+                addView(ctx.label(16f, 700).apply { setText(R.string.video_ask); maxLines = 2; setLineSpacing(0f, 0.95f) })
                 addView(sub, lp(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = ctx.dp(4f) })
             }, lp(0, WRAP_CONTENT, 1f).apply { leftMargin = ctx.dp(14f) })
             addView(yes, lp(WRAP_CONTENT, ctx.dp(50f)).apply { leftMargin = ctx.dp(9f) })
@@ -326,7 +326,7 @@ class PageMenu(ctx: Context, private val act: (String) -> Unit) : FrameLayout(ct
         setOnEditorActionListener { _, _, _ -> act("go"); true }
     }
     private val chip = ctx.label(10.5f, 600, TEXT2).apply {
-        text = "OK — ввести адрес или поиск"
+        setText(R.string.menu_address)
         gravity = Gravity.CENTER_VERTICAL
         setPadding(ctx.dp(13f), 0, ctx.dp(13f), 0)
     }
@@ -343,7 +343,7 @@ class PageMenu(ctx: Context, private val act: (String) -> Unit) : FrameLayout(ct
     private val arrowsIcon: ImageView
     private val arrowsLabel: TextView
     private val zoomText = ctx.label(12f, 700).apply { gravity = Gravity.CENTER; fontFeatureSettings = "tnum" }
-    private val zoomLabel = ctx.label(10f, 600).apply { text = "Масштаб"; gravity = Gravity.CENTER }
+    private val zoomLabel = ctx.label(10f, 600).apply { setText(R.string.menu_zoom); gravity = Gravity.CENTER }
 
     init {
         setBackgroundColor(0x9E0D0E10.toInt()) // rgba(13,14,16,.62)
@@ -355,14 +355,14 @@ class PageMenu(ctx: Context, private val act: (String) -> Unit) : FrameLayout(ct
             setPadding(ctx.dp(18f), ctx.dp(9f), ctx.dp(18f), ctx.dp(14f))
         }
         fun add(v: View, w: Float) = nav.addView(v, lp(ctx.dp(w), WRAP_CONTENT).apply { if (nav.childCount > 0) leftMargin = ctx.dp(9f) })
-        add(circle("back", R.drawable.ic_back, "Назад").first, 66f)
-        add(circle("forward", R.drawable.ic_forward, "Вперёд").first, 66f)
-        add(circle("reload", R.drawable.ic_reload, "Обновить").first, 66f)
-        add(circle("home", R.drawable.ic_home, "Домой").first, 66f)
-        circle("fav", R.drawable.ic_star, "В избранное").let { (v, i, l) -> favIcon = i; favLabel = l; add(v, 66f) }
+        add(circle("back", R.drawable.ic_back, R.string.menu_back).first, 66f)
+        add(circle("forward", R.drawable.ic_forward, R.string.menu_forward).first, 66f)
+        add(circle("reload", R.drawable.ic_reload, R.string.menu_reload).first, 66f)
+        add(circle("home", R.drawable.ic_home, R.string.menu_home).first, 66f)
+        circle("fav", R.drawable.ic_star, R.string.menu_fav).let { (v, i, l) -> favIcon = i; favLabel = l; add(v, 66f) }
         add(zoom(), 115f)
-        circle("arrows", R.drawable.ic_cursor, "Курсор").let { (v, i, l) -> arrowsIcon = i; arrowsLabel = l; add(v, 66f) }
-        add(circle("settings", R.drawable.ic_sliders, "Настройки").first, 66f)
+        circle("arrows", R.drawable.ic_cursor, R.string.menu_cursor).let { (v, i, l) -> arrowsIcon = i; arrowsLabel = l; add(v, 66f) }
+        add(circle("settings", R.drawable.ic_sliders, R.string.menu_settings).first, 66f)
         addView(nav, LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
             bottomMargin = ctx.dp(36f)
         })
@@ -370,11 +370,11 @@ class PageMenu(ctx: Context, private val act: (String) -> Unit) : FrameLayout(ct
         visibility = GONE
     }
 
-    private fun circle(name: String, res: Int, text: String): Triple<View, ImageView, TextView> {
+    private fun circle(name: String, res: Int, text: Int): Triple<View, ImageView, TextView> {
         val c = context
         val img = c.icon(res)
         val ring = FrameLayout(c).apply { addView(img, LayoutParams(c.dp(18f), c.dp(18f), Gravity.CENTER)) }
-        val lbl = c.label(10f, 600).apply { this.text = text; gravity = Gravity.CENTER; maxLines = 1 }
+        val lbl = c.label(10f, 600).apply { setText(text); gravity = Gravity.CENTER; maxLines = 1 }
         val col = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -440,11 +440,11 @@ class PageMenu(ctx: Context, private val act: (String) -> Unit) : FrameLayout(ct
 
     fun update(fav: Boolean, zoom: Double, arrows: String) {
         favIcon.setImageResource(if (fav) R.drawable.ic_star_fill else R.drawable.ic_star)
-        favLabel.text = if (fav) "В избранном" else "В избранное"
+        favLabel.setText(if (fav) R.string.menu_faved else R.string.menu_fav)
         zoomText.text = "${(zoom * 100).roundToInt()}%"
         val scroll = arrows == "scroll"
         arrowsIcon.setImageResource(if (scroll) R.drawable.ic_updown else R.drawable.ic_cursor)
-        arrowsLabel.text = if (scroll) "Прокрутка" else "Курсор"
+        arrowsLabel.setText(if (scroll) R.string.menu_scroll else R.string.menu_cursor)
     }
 
     fun key(c: Int) {
@@ -507,26 +507,35 @@ class PageMenu(ctx: Context, private val act: (String) -> Unit) : FrameLayout(ct
     }
 }
 
-/** Controls over a full-screen video (design Player). [act] gets the chosen control's name. */
-class Player(ctx: Context, private val act: (String) -> Unit) : FrameLayout(ctx) {
+/**
+ * Controls over a full-screen video (design Player). [act] gets the chosen control's name, [seek] a position in
+ * seconds picked on the timeline. The timeline has the focus when the controls come up: left/right move along it
+ * (a press 10 s, faster while held) and it seeks on release, OK plays/pauses, down goes to the buttons.
+ */
+class Player(ctx: Context, private val act: (String) -> Unit, private val seek: (Double) -> Unit) : FrameLayout(ctx) {
     var hud = false
         private set
     private val site = ctx.label(11f, 400, SOFT).mono()
     private val title = ctx.label(22f, 500, display = true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
-    private val phoneChip = ctx.chip(R.drawable.ic_phone, "Управление с телефона", 0xB30D0E10.toInt(), false)
+    private val phoneChip = ctx.chip(R.drawable.ic_phone, ctx.getString(R.string.player_phone), 0xB30D0E10.toInt(), false)
     private val bar = Bar(ctx)
     private val elapsed = ctx.label(11f, 600, SOFT).apply { fontFeatureSettings = "tnum" }
     private val remaining = ctx.label(11f, 600, SOFT).apply { fontFeatureSettings = "tnum" }
     private val playIcon = ctx.icon(R.drawable.ic_pause, INK)
     private val rate = ctx.label(12f, 600)
     private val qualityText = ctx.label(12f, 600)
-    private val subsLabel = ctx.label(12f, 600).apply { text = "Субтитры" }
+    private val subsLabel = ctx.label(12f, 600).apply { setText(R.string.player_subs) }
     private val subsIcon = ctx.icon(R.drawable.ic_subs)
     private val controls = ArrayList<Triple<String, View, (Boolean) -> Unit>>()
     private var at = 1
     private var playing = true
     private var subsOn = false
+    private var time = 0.0
+    private var dur = 0.0 // 0 = live or unknown: no timeline, left/right jump 10 s
+    private var onBar = false // the timeline has the focus
+    private var target = -1.0 // where left/right moved to, not seeked yet; -1 = nowhere
     private val fade = Runnable { hideHud() }
+    private val seekLater = Runnable { seekNow() }
 
     init {
         addView(View(ctx).apply {
@@ -557,7 +566,7 @@ class Player(ctx: Context, private val act: (String) -> Unit) : FrameLayout(ctx)
             addView(pill("rate", rate, null), lp(WRAP_CONTENT, ctx.dp(42f)))
             addView(pill(null, qualityText, null), lp(WRAP_CONTENT, ctx.dp(42f)))
             addView(pill("subs", subsLabel, subsIcon), lp(WRAP_CONTENT, ctx.dp(42f)))
-            addView(pill("exit", ctx.label(12f, 600).apply { text = "На страницу" }, ctx.icon(R.drawable.ic_unfull)), lp(WRAP_CONTENT, ctx.dp(42f)))
+            addView(pill("exit", ctx.label(12f, 600).apply { setText(R.string.player_exit) }, ctx.icon(R.drawable.ic_unfull)), lp(WRAP_CONTENT, ctx.dp(42f)))
         }
         val bottom = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -620,12 +629,14 @@ class Player(ctx: Context, private val act: (String) -> Unit) : FrameLayout(ctx)
     private val focusable get() = controls.filter { it.second.visibility == VISIBLE }
 
     fun update(v: JSONObject, site: String, title: String, phones: Boolean) {
-        val t = v.optDouble("time", 0.0)
-        val dur = v.optDouble("dur", 0.0)
-        bar.played = if (dur > 0) (t / dur).toFloat() else 0f
+        time = v.optDouble("time", 0.0)
+        val had = dur > 0
+        dur = v.optDouble("dur", 0.0)
+        if (dur <= 0) { onBar = false; target = -1.0; removeCallbacks(seekLater) }
+        else if (!had && hud && at == 1) onBar = true // the length just became known: the timeline takes the focus
+        bar.visibility = if (dur > 0) VISIBLE else INVISIBLE
         bar.buffered = if (dur > 0) (v.optDouble("buf", 0.0) / dur).toFloat() else 0f
-        elapsed.text = clock(t)
-        remaining.text = if (dur > 0) "−" + clock(dur - t) else "эфир"
+        if (target < 0) showTime(time)
         this.site.text = site
         this.title.text = title
         phoneChip.visibility = if (phones) VISIBLE else GONE
@@ -648,9 +659,16 @@ class Player(ctx: Context, private val act: (String) -> Unit) : FrameLayout(ctx)
         }
     }
 
+    /** The bar and the clocks at [t]: where the video is, or where left/right have moved to. */
+    private fun showTime(t: Double) {
+        bar.played = if (dur > 0) (t / dur).toFloat() else 0f
+        elapsed.text = clock(t)
+        remaining.text = if (dur > 0) "−" + clock(dur - t) else context.getString(R.string.player_live)
+    }
+
     /** Shows the controls; they hide 4 s later while the video plays. */
     fun flash() {
-        if (!hud) at = 1
+        if (!hud) { at = 1; onBar = dur > 0 }
         hud = true
         render()
         fadeIn()
@@ -665,26 +683,38 @@ class Player(ctx: Context, private val act: (String) -> Unit) : FrameLayout(ctx)
 
     fun close() {
         removeCallbacks(fade)
+        removeCallbacks(seekLater)
+        target = -1.0
+        onBar = false
         hud = false
         animate().cancel()
         alpha = 0f
     }
 
-    /** Arrows and OK while the video is full screen. */
-    fun key(c: Int) {
-        val list = focusable
-        if (!hud) {
+    /** Arrows and OK while the video is full screen; [repeat] counts the repeats of a held key. */
+    fun key(c: Int, repeat: Int = 0) {
+        if (!hud) { // the controls come up with the timeline focused (when there is one), so the key acts right away
+            flash()
             when (c) {
-                LEFT -> act("back10")
-                RIGHT -> act("fwd10")
+                LEFT, RIGHT -> if (onBar) move(c, repeat) else act(if (c == LEFT) "back10" else "fwd10")
                 OK -> act("toggle")
+            }
+            return
+        }
+        if (onBar) {
+            when (c) {
+                LEFT, RIGHT -> move(c, repeat)
+                OK -> if (target >= 0) seekNow() else act("toggle")
+                DOWN -> { seekNow(); onBar = false }
             }
             return flash()
         }
+        val list = focusable
         at = at.coerceIn(0, list.size - 1)
         when (c) {
             LEFT -> at = (at - 1).coerceAtLeast(0)
             RIGHT -> at = (at + 1).coerceAtMost(list.size - 1)
+            UP -> if (dur > 0) onBar = true
             OK -> {
                 act(list[at].first)
                 if (list[at].first == "exit") return
@@ -693,10 +723,30 @@ class Player(ctx: Context, private val act: (String) -> Unit) : FrameLayout(ctx)
         flash()
     }
 
+    /** One step along the timeline, see [seekStep]. */
+    private fun move(c: Int, repeat: Int) {
+        val step = seekStep(repeat, dur)
+        target = ((if (target < 0) time else target) + if (c == LEFT) -step else step).coerceIn(0.0, dur)
+        showTime(target)
+        removeCallbacks(seekLater)
+        postDelayed(seekLater, 800) // the phone's arrows have no key-up, so a pause seeks too
+    }
+
+    /** Seeks to where left/right moved to: on release of the key, OK, or a pause. */
+    fun seekNow() {
+        removeCallbacks(seekLater)
+        if (target < 0) return
+        time = target
+        target = -1.0
+        seek(time)
+    }
+
     private fun render() {
         val list = focusable
         at = at.coerceIn(0, list.size - 1)
-        list.forEachIndexed { i, (_, _, look) -> look(i == at) }
+        list.forEachIndexed { i, (_, _, look) -> look(!onBar && i == at) }
+        bar.focused = onBar
+        elapsed.setTextColor(if (onBar) ACCENT else SOFT)
     }
 
     private class Bar(ctx: Context) : View(ctx) {
@@ -704,11 +754,14 @@ class Player(ctx: Context, private val act: (String) -> Unit) : FrameLayout(ctx)
             set(v) { field = v.coerceIn(0f, 1f); invalidate() }
         var buffered = 0f
             set(v) { field = v.coerceIn(0f, 1f); invalidate() }
+        var focused = false
+            set(v) { field = v; invalidate() }
         private val d = resources.displayMetrics.density
         private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x38FFFFFF }
         private val buf = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x52FFFFFF }
         private val lime = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ACCENT }
         private val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x800D0E10.toInt() }
+        private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2 * d; color = ACCENT }
 
         override fun onDraw(c: Canvas) {
             val r = 10 * d // the knob with its halo; the track is inset so the knob never gets cut off
@@ -719,7 +772,10 @@ class Player(ctx: Context, private val act: (String) -> Unit) : FrameLayout(ctx)
             c.drawRoundRect(r, cy - h, r + w * maxOf(buffered, played), cy + h, h, h, buf)
             c.drawRoundRect(r, cy - h, r + w * played, cy + h, h, h, lime)
             c.drawCircle(r + w * played, cy, r, halo)
-            c.drawCircle(r + w * played, cy, 7 * d, lime)
+            if (focused) { // a ring around a smaller knob, like the other controls' focus
+                c.drawCircle(r + w * played, cy, r - d, ring)
+                c.drawCircle(r + w * played, cy, 5.5f * d, lime)
+            } else c.drawCircle(r + w * played, cy, 7 * d, lime)
         }
     }
 }

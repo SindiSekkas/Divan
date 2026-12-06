@@ -67,7 +67,7 @@ fun Context.icon(res: Int, color: Int = PAPER) = ImageView(this).apply {
 
 /**
  * Text normally comes from the phone, so the TV's own on-screen keyboard pops up only when [keyboard] allows it
- * (the "Клавиатура телевизора" setting).
+ * (the "TV keyboard" setting).
  */
 class TvWebView(ctx: Context) : WebView(ctx) {
     var keyboard: () -> Boolean = { false }

@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Language of divan's own pages (home, settings): they pick their dictionary by it. -->
+    <string name="lang">en</string>
+
+    <!-- toasts on the TV -->
+    <string name="opening">Opening %1$s…</string>
+    <string name="load_failed">Couldn\'t open: %1$s</string>
+    <string name="phone_connected">Phone connected</string>
+    <string name="phones_dropped">All phones disconnected</string>
+    <string name="site_data_cleared">Site data cleared</string>
+    <string name="history_cleared">History cleared</string>
+    <string name="settings_unavailable">Settings aren\'t available right now</string>
+    <string name="media_toast">The phone remote switched to media controls</string>
+
+    <!-- favorites -->
+    <string name="fav_added">Added to the home screen</string>
+    <string name="fav_removed">Removed from the home screen</string>
+    <string name="fav_exists">Already on the home screen</string>
+    <string name="fav_full">The home screen already has %1$d sites. Remove one first.</string>
+    <string name="fav_no_site">No site is open on the TV</string>
+    <string name="fav_bad_url">That doesn\'t look like a web address</string>
+    <string name="wikipedia">Wikipedia</string>
+
+    <!-- DNS -->
+    <string name="dns_system">System default</string>
+    <string name="dns_custom">custom</string>
+    <string name="dns_need_url">Enter a DNS-over-HTTPS address or an IP</string>
+    <string name="dns_works">Works · answered in %1$d ms</string>
+    <string name="dns_failed">The server didn\'t answer: %1$s</string>
+    <string name="dns_error">unknown error</string>
+
+    <!-- proxy -->
+    <string name="proxy_on">Proxy on</string>
+    <string name="proxy_off">Proxy off</string>
+    <string name="proxy_need_url">Use the form socks5://user:password@host:1080</string>
+    <string name="proxy_works">Works · connected in %1$d ms</string>
+    <string name="proxy_failed">Doesn\'t work: %1$s</string>
+    <string name="proxy_dropped">the proxy dropped the connection</string>
+    <string name="proxy_not_socks">this isn\'t a SOCKS5 proxy</string>
+    <string name="proxy_bad_login">the proxy didn\'t accept the username or password</string>
+    <string name="proxy_needs_login">the proxy needs a username and password</string>
+    <string name="proxy_odd_reply">unexpected reply from the proxy</string>
+    <string name="proxy_no_route">the proxy couldn\'t reach %1$s (code %2$d)</string>
+    <string name="proxy_closed">the proxy closed the connection</string>
+    <string name="proxy_replied">the proxy replied: %1$s</string>
+
+    <!-- VPN -->
+    <string name="vpn_on_toast">VPN on</string>
+    <string name="vpn_off_toast">VPN off</string>
+    <string name="vpn_profile">profile</string>
+    <string name="vpn_saved">Profile saved</string>
+    <string name="vpn_no_file">Upload an .ovpn file first</string>
+    <string name="vpn_needs_login">This profile needs a username and password</string>
+    <string name="vpn_bad_file">Couldn\'t read the .ovpn: %1$s</string>
+    <string name="vpn_start_failed">Couldn\'t start</string>
+    <string name="vpn_confirm">Confirm on the TV</string>
+    <string name="vpn_denied">Permission denied</string>
+    <string name="vpn_connected">Connected</string>
+    <string name="vpn_connecting">Connecting…</string>
+    <string name="vpn_off">Off</string>
+    <string name="vpn_auth_failed">Wrong username or password</string>
+    <string name="vpn_no_network">No network</string>
+    <string name="vpn_paused">Paused</string>
+
+    <!-- gesture hints at the bottom of a page -->
+    <string name="hint_swipe">Swipe to move the cursor</string>
+    <string name="hint_two_fingers">Two fingers to scroll</string>
+    <string name="hint_type">Type into fields from your phone</string>
+    <string name="hint_arrows">Arrows move the cursor</string>
+    <string name="hint_ok">OK to click</string>
+    <string name="hint_menu">Menu for page options</string>
+
+    <!-- found a video -->
+    <string name="video">Video</string>
+    <string name="video_ask">Watch full screen?</string>
+    <string name="video_full">Full screen</string>
+    <string name="video_not_now">Not now</string>
+
+    <!-- page menu -->
+    <string name="menu_address">OK to type an address or search</string>
+    <string name="menu_back">Back</string>
+    <string name="menu_forward">Forward</string>
+    <string name="menu_reload">Reload</string>
+    <string name="menu_home">Home</string>
+    <string name="menu_fav">Favorite</string>
+    <string name="menu_faved">Favorited</string>
+    <string name="menu_zoom">Zoom</string>
+    <string name="menu_cursor">Cursor</string>
+    <string name="menu_scroll">Scroll</string>
+    <string name="menu_settings">Settings</string>
+
+    <!-- player -->
+    <string name="player_phone">Controlled from your phone</string>
+    <string name="player_subs">Subtitles</string>
+    <string name="player_exit">Back to page</string>
+    <string name="player_live">Live</string>
+</resources>

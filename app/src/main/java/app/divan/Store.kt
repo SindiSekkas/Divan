@@ -6,7 +6,9 @@ import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.text.NumberFormat
 import java.util.Base64
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -14,11 +16,11 @@ import kotlin.math.roundToInt
 val DEFAULTS: Map<String, Any> = linkedMapOf(
     "search" to "google", "startup" to "home", "showRecent" to true, "history" to true, "popups" to true,
     "arrows" to "cursor", "cursorSpeed" to 3, "tvKeyboard" to "nophone", "videoPrompt" to true, "hints" to true,
-    "welcomed" to false,
+    "welcomed" to false, "lang" to "system",
 )
 private val CHOICES = mapOf(
     "search" to SEARCH.keys, "startup" to setOf("home", "last"), "arrows" to setOf("cursor", "scroll"),
-    "tvKeyboard" to setOf("nophone", "always", "never"),
+    "tvKeyboard" to setOf("nophone", "always", "never"), "lang" to setOf("system", "en", "ru"),
 )
 
 /** The value to store for setting [k], or null when there is no such setting or [v] doesn't fit it. */
@@ -32,7 +34,8 @@ fun setting(k: String, v: Any?): Any? = when (DEFAULTS[k]) {
 /** cursorSpeed 1..5 → multiplier for the cursor's moves. */
 fun cursorGain(speed: Int) = floatArrayOf(0.6f, 0.8f, 1f, 1.3f, 1.7f)[speed.coerceIn(1, 5) - 1]
 
-/** What the phones list shows: "iPhone", "iPad", "Android · Chrome" … from the WebSocket handshake's User-Agent. */
+/** What the phones list shows: "iPhone", "iPad", "Android · Chrome" … from the WebSocket handshake's User-Agent;
+ *  "" when it's no telling (the pages then say "Phone" in their language). */
 fun phoneName(ua: String?): String {
     val u = ua.orEmpty()
     val device = when {
@@ -42,10 +45,10 @@ fun phoneName(ua: String?): String {
         "Macintosh" in u -> "Mac"
         "Windows" in u -> "Windows"
         "Linux" in u -> "Linux"
-        else -> return "Телефон"
+        else -> return ""
     }
     val browser = when {
-        "YaBrowser" in u -> "Яндекс Браузер"
+        "YaBrowser" in u -> "Yandex Browser"
         "SamsungBrowser" in u -> "Samsung Internet"
         "Firefox" in u -> "Firefox"
         "OPR/" in u -> "Opera"
@@ -66,7 +69,12 @@ fun quality(h: Int) = when {
 
 private val RATES = listOf(1.0, 1.25, 1.5, 2.0, 0.75)
 fun nextRate(r: Double) = RATES[(RATES.indexOfFirst { abs(it - r) < 0.01 } + 1) % RATES.size]
-fun rateLabel(r: Double) = r.toString().removeSuffix(".0").replace('.', ',') + "×"
+/** How far one press of left/right moves along a [dur]-second timeline: 10 s, growing while the key is held
+ *  ([repeat] = the key's repeat count), up to 1/40 of the video per step. */
+fun seekStep(repeat: Int, dur: Double) = minOf(10.0 * (1 + repeat / 3.0), maxOf(10.0, dur / 40))
+
+/** 1.25 → "1.25×" ("1,25×" in Russian). */
+fun rateLabel(r: Double, locale: Locale = Locale.getDefault()) = NumberFormat.getNumberInstance(locale).format(r) + "×"
 
 private val ZOOMS = listOf(0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0)
 /** One step of the page zoom from [z] in direction [d] (−1 / +1). */
@@ -75,19 +83,14 @@ fun zoomStep(z: Double, d: Int): Double {
     return ZOOMS[(i + d).coerceIn(0, ZOOMS.size - 1)]
 }
 
-/** The "Продолжить" card's note and lime bar: time left in a video, or how far a page was read. */
-fun progressNote(time: Double, dur: Double, read: Double): Pair<String, Double?> = when {
-    dur > 60 && time > 5 -> {
-        val left = ((dur - time) / 60).roundToInt().coerceAtLeast(1)
-        val text = when {
-            left < 60 -> "$left мин"
-            left % 60 == 0 -> "${left / 60} ч"
-            else -> "${left / 60} ч ${left % 60} мин"
-        }
-        "осталось $text" to (time / dur).coerceIn(0.0, 1.0)
-    }
-    read >= 0.02 -> "прочитано ${(read * 100).roundToInt()}%" to read.coerceIn(0.0, 1.0)
-    else -> "" to null
+/** The "Continue" card's lime [bar] and the numbers its note is made of (home.html words it): minutes [left] in a
+ *  video, or the percent of a page [read]. 0 = not that kind of note. */
+data class Progress(val left: Int = 0, val read: Int = 0, val bar: Double? = null)
+
+fun progress(time: Double, dur: Double, read: Double): Progress = when {
+    dur > 60 && time > 5 -> Progress(left = ((dur - time) / 60).roundToInt().coerceAtLeast(1), bar = (time / dur).coerceIn(0.0, 1.0))
+    read >= 0.02 -> Progress(read = (read * 100).roundToInt(), bar = read.coerceIn(0.0, 1.0))
+    else -> Progress()
 }
 
 fun hostOf(url: String?) = url?.let { Uri.parse(it).host?.removePrefix("www.") } ?: ""
@@ -96,18 +99,16 @@ private fun same(a: String, b: String) = a.trimEnd('/') == b.trimEnd('/')
 
 private const val MAX_FAVS = 12
 private const val MAX_RECENT = 6
-private val DEFAULT_FAVS = listOf(
-    "https://www.youtube.com" to "YouTube", "https://www.twitch.tv" to "Twitch", "https://megogo.net" to "MEGOGO",
-    "https://www.wikipedia.org" to "Википедия",
-)
 
 /** What divan keeps on the TV: settings, favourites, recent pages with their thumbnails and progress, zoom per site. */
-class Store(ctx: Context) {
+class Store(private val ctx: Context) {
     val prefs: SharedPreferences = ctx.getSharedPreferences("divan", Context.MODE_PRIVATE)
     private val thumbs = File(ctx.filesDir, "thumbs").apply { mkdirs() }
     private val thumbData = HashMap<String, String>()
-    private val favs = prefs.getString("favs", null)?.let(::JSONArray)
-        ?: JSONArray(DEFAULT_FAVS.map { (u, t) -> JSONObject().put("u", u).put("t", t) })
+    private val favs = prefs.getString("favs", null)?.let(::JSONArray) ?: JSONArray(listOf(
+        "https://www.youtube.com" to "YouTube", "https://www.twitch.tv" to "Twitch", "https://megogo.net" to "MEGOGO",
+        "https://www.wikipedia.org" to ctx.getString(R.string.wikipedia),
+    ).map { (u, t) -> JSONObject().put("u", u).put("t", t) })
     private var recent = JSONArray(prefs.getString("recent", "[]"))
     private val zooms = JSONObject(prefs.getString("zoom", "{}")!!)
     private var savedAt = 0L
@@ -160,11 +161,11 @@ class Store(ctx: Context) {
 
     /** (ok, what to tell the user) */
     fun addFav(url: String, title: String): Pair<Boolean, String> {
-        if (favAt(url) >= 0) return false to "Уже на главном экране"
-        if (favs.length() >= MAX_FAVS) return false to "На главном экране уже $MAX_FAVS сайтов — уберите какой-нибудь"
+        if (favAt(url) >= 0) return false to ctx.getString(R.string.fav_exists)
+        if (favs.length() >= MAX_FAVS) return false to ctx.getString(R.string.fav_full, MAX_FAVS)
         favs.put(JSONObject().put("u", url).put("t", title))
         saveFavs()
-        return true to "Добавлено на главный экран"
+        return true to ctx.getString(R.string.fav_added)
     }
 
     fun removeFav(url: String) = removeFav(favAt(url))
@@ -196,14 +197,14 @@ class Store(ctx: Context) {
         }
     }
 
-    /** For the TV home: [{u,t,host,thumb,note,progress}]. */
+    /** For the TV home: [{u,t,host,thumb,left,read,progress}]. */
     fun recentCards() = JSONArray().apply {
         for (i in 0 until recent.length()) {
             val o = recent.getJSONObject(i)
             val u = o.getString("u")
-            val (note, p) = progressNote(o.optDouble("vt", 0.0), o.optDouble("vd", 0.0), o.optDouble("rp", 0.0))
+            val p = progress(o.optDouble("vt", 0.0), o.optDouble("vd", 0.0), o.optDouble("rp", 0.0))
             put(JSONObject().put("u", u).put("t", o.optString("t")).put("host", hostOf(u)).put("thumb", thumb(u))
-                .put("note", note).put("progress", p ?: JSONObject.NULL))
+                .put("left", p.left).put("read", p.read).put("progress", p.bar ?: JSONObject.NULL))
         }
     }
 
@@ -235,7 +236,7 @@ class Store(ctx: Context) {
 
     private fun at(url: String) = (0 until recent.length()).firstOrNull { recent.getJSONObject(it).getString("u") == url } ?: -1
 
-    // ponytail: progress is written at most every 5 s; a crash loses those seconds, fine for "Продолжить".
+    // ponytail: progress is written at most every 5 s; a crash loses those seconds, fine for "Continue".
     fun save(force: Boolean = false) {
         val now = System.currentTimeMillis()
         if (!force && now - savedAt < 5000) return

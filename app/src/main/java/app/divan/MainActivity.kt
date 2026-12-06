@@ -1,8 +1,11 @@
 package app.divan
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -31,6 +34,7 @@ import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.ProxyConfig
@@ -64,7 +68,7 @@ private val PAGE_ASKS = setOf("open", "fav", "set", "dns", "proxy", "vpn", "revo
 private val SECTIONS = setOf("phones", "network", "home", "control", "about")
 private const val REQ_VPN = 7
 
-// ponytail: hand-tuned for a ~350 px phone pad driving a 960 dp wide TV; the "Скорость курсора" setting scales them.
+// ponytail: hand-tuned for a ~350 px phone pad driving a 960 dp wide TV; the "Cursor speed" setting scales them.
 private const val CURSOR_GAIN = 2.2f
 private const val CURSOR_ACCEL = 0.12f
 private const val SCROLL_GAIN = 3f
@@ -88,6 +92,11 @@ private fun isDivan(url: String?) = url != null && (url == HOME || url.startsWit
 private fun ownEntry(url: String?) = url == null || url.startsWith("data:") || isDivan(url)
 
 class MainActivity : Activity() {
+    private companion object {
+        /** The screen as it was when the language changed, small; the recreated activity shows it stretched. */
+        var langShot: Bitmap? = null
+    }
+
     private val main = Handler(Looper.getMainLooper())
     private lateinit var store: Store
     private val prefs: SharedPreferences get() = store.prefs
@@ -104,7 +113,7 @@ class MainActivity : Activity() {
     private lateinit var player: Player
     private lateinit var menu: PageMenu
     private var loadSent = -1
-    private var opening = false // the phone asked to open a page and the "Открываю…" toast is up
+    private var opening = false // the phone asked to open a page and the "Opening…" toast is up
     private lateinit var pairing: Pairing
     private var server: RemoteServer? = null
     private val resolver = Resolver()
@@ -124,10 +133,10 @@ class MainActivity : Activity() {
     private var videoFull = false
     private var promptedFor = ""
     private var editable = false
-    private var failed = false // the page didn't load: don't keep it in "Продолжить"
+    private var failed = false // the page didn't load: don't keep it in "Continue"
 
     private var vpnOn = false
-    private var vpnText = "Выключен"
+    private var vpnText = R.string.vpn_off
     private var dnsStatus: JSONObject? = null
     private var proxyStatus: JSONObject? = null
 
@@ -140,6 +149,9 @@ class MainActivity : Activity() {
     private var section: String? = null // settings section asked for, handed to settings.html with its first state
     private var tutorial = false // home.html shows its tutorial when its first state says so
     private var settingsFromHome = false
+    private var langChanged = false
+    private var langFocus: String? = null // the page's language row to focus after a language change
+    private var cover: View? = null // the blurred old screen while a language change restarts the activity
     private var lastThumb: JSONObject? = null
     private var qrCache: Pair<String, JSONObject>? = null
     private var okDown = false
@@ -162,6 +174,20 @@ class MainActivity : Activity() {
     private val onSettings get() = web.url?.startsWith(SETTINGS) == true
     private val onDivan get() = isDivan(web.url)
 
+    /** divan's own language setting ("lang"): English or Russian, or "system" = the TV's. */
+    override fun attachBaseContext(base: Context) {
+        val lang = base.getSharedPreferences("divan", MODE_PRIVATE).getString("s.lang", null)
+        val locale = if (lang == "en" || lang == "ru") Locale.forLanguageTag(lang) else Resources.getSystem().configuration.locales[0]
+        Locale.setDefault(locale) // number formats (rateLabel) follow it too
+        if (locale == Resources.getSystem().configuration.locales[0]) return super.attachBaseContext(base)
+        super.attachBaseContext(base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocale(locale) }))
+    }
+
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        if (langChanged) out.putString("langFrom", if (onSettings) "settings" else "home")
+    }
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         store = Store(this)
@@ -180,13 +206,13 @@ class MainActivity : Activity() {
         urlPill = UrlPill(this)
         rail = ScrollRail(this)
         hint = HintPill(this)
-        mediaToast = chip(R.drawable.ic_phone, "Пульт на телефоне переключился в режим медиа", CARD, true).apply { alpha = 0f }
+        mediaToast = chip(R.drawable.ic_phone, getString(R.string.media_toast), CARD, true).apply { alpha = 0f }
         card = VideoCard(this) { full ->
             spot(false)
             mediaToast.animate().alpha(0f).setDuration(250)
             if (full) enterFull()
         }
-        player = Player(this, ::playerAct)
+        player = Player(this, ::playerAct) { at -> media("to") { put("at", at) } }
         menu = PageMenu(this, ::menuAct)
         fun at(g: Int, w: Int = WRAP_CONTENT, h: Int = WRAP_CONTENT) = FrameLayout.LayoutParams(w, h, g)
         root.addView(web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -201,6 +227,12 @@ class MainActivity : Activity() {
         root.addView(cursor, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(toast, at(Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(20f) })
         setContentView(root)
+        langShot?.let { // a language change: the old screen, blurred, stays up until the new page is drawn
+            cover = ImageView(this).apply { setImageBitmap(it); scaleType = ImageView.ScaleType.FIT_XY }
+            root.addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            langShot = null
+            main.postDelayed(::uncover, 3000) // even if the page never says it's drawn
+        }
         setupWeb()
         applyNet()
         Vpn.listen { on, text -> main.post { vpnChanged(on, text) } }
@@ -209,7 +241,11 @@ class MainActivity : Activity() {
             handler = { m -> main.post { handle(m) } },
             phonesChanged = { names -> main.post { phonesChanged(names) } })
         val last = store.lastPage().takeIf { store.str("startup") == "last" }
-        if (last != null) web.loadUrl(last) else goHome()
+        when (state?.getString("langFrom")) { // a new language: back where it was picked, on its row
+            "settings" -> { langFocus = "s-lang"; openSettings("home") }
+            "home" -> { langFocus = "w-lang"; goHome() }
+            else -> if (last != null) web.loadUrl(last) else goHome()
+        }
         tick.run()
     }
 
@@ -285,12 +321,12 @@ class MainActivity : Activity() {
                 failed = true
                 opening = false
                 loadBar.progress(100)
-                showToast("Не открылось: ${e.description}", 5000)
+                showToast(getString(R.string.load_failed, e.description), 5000)
                 server?.broadcast(JSONObject().put("t", "load").put("err", e.description.toString()).toString())
             }
 
             override fun onPageFinished(v: WebView, url: String) {
-                if (isDivan(url)) setState(first = true) else {
+                if (isDivan(url)) { setState(first = true); uncover() } else {
                     pageSeen(url, v.title)
                     pageLoaded(url)
                 }
@@ -329,6 +365,27 @@ class MainActivity : Activity() {
     }
 
     private fun asset(name: String) = assets.open(name).bufferedReader().use { it.readText() }
+
+    /**
+     * Another language: every native label and divan's pages are drawn anew by recreating the activity. So that the
+     * text doesn't jump, the page blurs first, a blurred picture of it covers the restart, and the new page fades in.
+     */
+    private fun changeLanguage() {
+        web.evaluateJavascript("document.body.classList.add('blur')", null)
+        main.postDelayed({
+            // a 1/6 picture, stretched back up, is the blur itself
+            langShot = Bitmap.createBitmap(maxOf(1, root.width / 6), maxOf(1, root.height / 6), Bitmap.Config.ARGB_8888)
+                .also { Canvas(it).apply { scale(1 / 6f, 1 / 6f) }.let(root::draw) }
+            langChanged = true
+            recreate()
+        }, 250)
+    }
+
+    private fun uncover() {
+        val v = cover ?: return
+        cover = null
+        v.animate().alpha(0f).setStartDelay(120).setDuration(350).withEndAction { root.removeView(v) }
+    }
 
     // --- phone messages (and the trusted ones from divan's own pages) -----------------------------------------
 
@@ -387,7 +444,7 @@ class MainActivity : Activity() {
         closeMenu()
         val url = toUrl(input, store.str("search"))
         opening = true
-        showToast("Открываю ${hostOf(url).ifEmpty { url }}…", 30_000)
+        showToast(getString(R.string.opening, hostOf(url).ifEmpty { url }), 30_000)
         server?.broadcast(JSONObject().put("t", "load").put("p", 0).put("host", hostOf(url)).toString())
         web.loadUrl(url)
     }
@@ -512,6 +569,7 @@ class MainActivity : Activity() {
             return true
         }
         if (e.action == KeyEvent.ACTION_DOWN && (e.repeatCount == 0 || code in ARROWS)) press(code, e.repeatCount)
+        if (e.action == KeyEvent.ACTION_UP && videoFull && code in ARROWS) player.seekNow() // let go of a held arrow
         return true
     }
 
@@ -537,7 +595,7 @@ class MainActivity : Activity() {
                 KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> media("seek") { put("d", 10) }
                 BACK -> exitFull()
                 MENU -> {}
-                else -> player.key(c)
+                else -> player.key(c, repeat)
             }
             return
         }
@@ -643,7 +701,7 @@ class MainActivity : Activity() {
         val url = web.url?.takeIf { it.startsWith("http") } ?: return
         if (store.isFav(url)) {
             store.removeFav(url)
-            showToast("Убрано с главного экрана")
+            showToast(getString(R.string.fav_removed))
         } else {
             showToast(store.addFav(url, web.title.orEmpty().ifBlank { hostOf(url) }.take(200)).second)
         }
@@ -710,10 +768,10 @@ class MainActivity : Activity() {
 
     private fun videoTitle(m: JSONObject) = web.title?.takeIf { it.isNotBlank() && it != web.url } ?: m.optString("title")
 
-    /** Dims the page around the video, with lime brackets and a "Видео · 1080p" chip (inject.js draws it). */
+    /** Dims the page around the video, with lime brackets and a "Video · 1080p" chip (inject.js draws it). */
     private fun spot(on: Boolean) {
         val msg = JSONObject().put("c", "spot").put("on", on)
-        if (on) msg.put("label", listOf("Видео", quality(video?.optInt("h") ?: 0)).filter { it.isNotEmpty() }.joinToString(" · "))
+        if (on) msg.put("label", listOf(getString(R.string.video), quality(video?.optInt("h") ?: 0)).filter { it.isNotEmpty() }.joinToString(" · "))
         videoFrame?.postMessage(msg.toString())
     }
 
@@ -777,7 +835,7 @@ class MainActivity : Activity() {
         val url = when {
             id == "sys" -> null
             PRESETS[id] != null -> PRESETS[id]!!.url
-            else -> dohUrl(custom) ?: return dnsReply(false, "Нужен адрес DNS-over-HTTPS или IP")
+            else -> dohUrl(custom) ?: return dnsReply(false, getString(R.string.dns_need_url))
         }
         thread {
             val test = Resolver().apply { use(url, PRESETS[id]?.bootstrap.orEmpty()) }
@@ -788,10 +846,10 @@ class MainActivity : Activity() {
                 if (r.isSuccess) {
                     prefs.edit().putString("dns", id).putString("dnsUrl", url).apply()
                     applyNet()
-                    dnsReply(true, "Работает · ответ за $ms мс")
+                    dnsReply(true, getString(R.string.dns_works, ms))
                     showToast("DNS: ${dnsName()}")
                 } else {
-                    dnsReply(false, "Сервер не ответил: ${r.exceptionOrNull()?.message ?: "ошибка"}")
+                    dnsReply(false, getString(R.string.dns_failed, r.exceptionOrNull()?.message ?: getString(R.string.dns_error)))
                 }
             }
         }
@@ -808,11 +866,11 @@ class MainActivity : Activity() {
         if (!on) {
             prefs.edit().putBoolean("proxyOn", false).apply()
             applyNet()
-            proxyReply(true, "Прокси выключен")
-            return showToast("Прокси выключен")
+            proxyReply(true, getString(R.string.proxy_off))
+            return showToast(getString(R.string.proxy_off))
         }
         val raw = input.ifBlank { prefs.getString("proxy", "")!! }
-        val up = Upstream.parse(raw) ?: return proxyReply(false, "Нужен адрес вида socks5://логин:пароль@host:1080")
+        val up = Upstream.parse(raw) ?: return proxyReply(false, getString(R.string.proxy_need_url))
         thread {
             val t0 = SystemClock.elapsedRealtime()
             val r = runCatching { up.open("example.com", 443).close() }
@@ -821,10 +879,12 @@ class MainActivity : Activity() {
                 if (r.isSuccess) {
                     prefs.edit().putString("proxy", raw).putBoolean("proxyOn", true).apply()
                     applyNet()
-                    proxyReply(true, "Работает · соединение за $ms мс")
-                    showToast("Прокси включён")
+                    proxyReply(true, getString(R.string.proxy_works, ms))
+                    showToast(getString(R.string.proxy_on))
                 } else {
-                    proxyReply(false, "Не работает: ${r.exceptionOrNull()?.message ?: "прокси оборвал соединение"}")
+                    val e = r.exceptionOrNull()
+                    val why = if (e is ProxyError) getString(e.res, *e.args) else e?.message ?: getString(R.string.proxy_dropped)
+                    proxyReply(false, getString(R.string.proxy_failed, why))
                 }
             }
         }
@@ -837,8 +897,8 @@ class MainActivity : Activity() {
     }
 
     private fun dnsName() = when (val id = prefs.getString("dns", "sys")) {
-        "sys", null -> "как в системе"
-        "custom" -> Uri.parse(prefs.getString("dnsUrl", "")).host ?: "свой"
+        "sys", null -> getString(R.string.dns_system)
+        "custom" -> Uri.parse(prefs.getString("dnsUrl", "")).host ?: getString(R.string.dns_custom)
         else -> PRESETS[id]?.name ?: id
     }
 
@@ -848,23 +908,23 @@ class MainActivity : Activity() {
         val pass = m.optString("pass")
         val err = Vpn.check(this, text, user, pass)
         if (err != null) return reply("vpnres", false, err)
-        prefs.edit().putString("ovpn", text).putString("ovpnName", m.optString("name").ifBlank { "профиль" })
+        prefs.edit().putString("ovpn", text).putString("ovpnName", m.optString("name").ifBlank { getString(R.string.vpn_profile) })
             .putString("ovpnUser", user).putString("ovpnPass", pass).apply()
-        reply("vpnres", true, "Профиль сохранён")
+        reply("vpnres", true, getString(R.string.vpn_saved))
         pushState()
     }
 
     private fun startVpn() {
-        val text = prefs.getString("ovpn", null) ?: return reply("vpnres", false, "Сначала загрузите файл .ovpn")
+        val text = prefs.getString("ovpn", null) ?: return reply("vpnres", false, getString(R.string.vpn_no_file))
         val ask = VpnService.prepare(this)
         if (ask != null) {
-            vpnText = "Подтвердите на телевизоре"
+            vpnText = R.string.vpn_confirm
             pushState()
             @Suppress("DEPRECATION")
             return startActivityForResult(ask, REQ_VPN)
         }
         runCatching { Vpn.start(this, text, prefs.getString("ovpnUser", "")!!, prefs.getString("ovpnPass", "")!!) }
-            .onFailure { reply("vpnres", false, it.message ?: "Не удалось запустить") }
+            .onFailure { reply("vpnres", false, it.message ?: getString(R.string.vpn_start_failed)) }
     }
 
     @Deprecated("Deprecated in Java")
@@ -872,11 +932,11 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQ_VPN) return
-        if (resultCode == RESULT_OK) startVpn() else vpnChanged(false, "Разрешение не дано")
+        if (resultCode == RESULT_OK) startVpn() else vpnChanged(false, R.string.vpn_denied)
     }
 
-    private fun vpnChanged(on: Boolean, text: String) {
-        if (on != vpnOn) showToast(if (on) "VPN включён" else "VPN выключен")
+    private fun vpnChanged(on: Boolean, text: Int) {
+        if (on != vpnOn) showToast(getString(if (on) R.string.vpn_on_toast else R.string.vpn_off_toast))
         vpnOn = on
         vpnText = text
         pushState()
@@ -893,6 +953,7 @@ class MainActivity : Activity() {
         when (k) {
             "popups" -> web.settings.javaScriptCanOpenWindowsAutomatically = !store.on("popups")
             "tvKeyboard" -> keyboardChanged()
+            "lang" -> return changeLanguage()
         }
         pushState()
     }
@@ -902,8 +963,8 @@ class MainActivity : Activity() {
             "add" -> {
                 val typed = m.optString("u").trim()
                 val here = web.url?.takeIf { it.startsWith("http") }
-                val url = if (typed.isEmpty()) here ?: return reply("favres", false, "На телевизоре сейчас не открыт сайт")
-                    else asUrl(typed) ?: return reply("favres", false, "Это не похоже на адрес сайта")
+                val url = if (typed.isEmpty()) here ?: return reply("favres", false, getString(R.string.fav_no_site))
+                    else asUrl(typed) ?: return reply("favres", false, getString(R.string.fav_bad_url))
                 val title = m.optString("title").trim().ifEmpty { if (url == here) web.title.orEmpty() else "" }
                     .ifBlank { hostOf(url) }.take(200)
                 val (ok, text) = store.addFav(url, title)
@@ -921,7 +982,7 @@ class MainActivity : Activity() {
         pairing.renew()
         prefs.edit().putString("key", pairing.key).apply()
         server?.dropAll()
-        showToast("Все телефоны отключены")
+        showToast(getString(R.string.phones_dropped))
         pushState()
     }
 
@@ -936,12 +997,12 @@ class MainActivity : Activity() {
             web.clearCache(true)
             web.clearFormData()
         }
-        showToast(if (what == "all") "Данные сайтов удалены" else "История очищена")
+        showToast(getString(if (what == "all") R.string.site_data_cleared else R.string.history_cleared))
         sendRecent()
     }
 
     private fun phonesChanged(names: List<String>) {
-        if (names.size > phones) showToast("Телефон подключён")
+        if (names.size > phones) showToast(getString(R.string.phone_connected))
         phoneNames = names
         keyboardChanged()
         pushPage(force = true) // a phone that just joined needs to hear it too
@@ -965,7 +1026,7 @@ class MainActivity : Activity() {
     private fun phonesJson() = JSONArray(phoneNames.map { JSONObject().put("name", it) })
     private fun dnsJson() = JSONObject().put("id", prefs.getString("dns", "sys")).put("url", prefs.getString("dnsUrl", "")).put("name", dnsName())
     private fun vpnJson() = JSONObject().put("has", prefs.contains("ovpn")).put("name", prefs.getString("ovpnName", ""))
-        .put("on", vpnOn).put("text", vpnText)
+        .put("on", vpnOn).put("text", getString(vpnText))
     private fun proxyJson() = JSONObject().put("on", proxy.upstream != null)
         .put("label", Upstream.parse(prefs.getString("proxy", "")!!)?.label ?: "")
 
@@ -988,7 +1049,7 @@ class MainActivity : Activity() {
         "<head><script>window.__state=${stateJson().toString().replace("<", "\\u003c")}</script>") // no "</script>" from titles
 
     private fun openSettings(sec: String?) {
-        val html = runCatching { page("settings.html") }.getOrElse { return showToast("Настройки пока недоступны") }
+        val html = runCatching { page("settings.html") }.getOrElse { return showToast(getString(R.string.settings_unavailable)) }
         settingsFromHome = onHome
         section = sec?.takeIf { it in SECTIONS }
         val url = SETTINGS + (section?.let { "#$it" } ?: "")
@@ -1022,8 +1083,10 @@ class MainActivity : Activity() {
             .put("recent", store.recentCards())
             .put("version", version)
             .put("clock", SimpleDateFormat("HH:mm", Locale.US).format(Date()))
+            .put("lang", getString(R.string.lang))
         if (first) section?.let { s.put("section", it); section = null }
         if (first && tutorial && onHome) { s.put("tutorial", true); tutorial = false }
+        if (first) langFocus?.let { s.put("focus", it); langFocus = null }
         return s
     }
 
@@ -1050,7 +1113,7 @@ class MainActivity : Activity() {
         if (++loads <= 3 && store.on("hints") && !card.shown) hint.show(phones > 0)
     }
 
-    /** A ~320×180 picture of the page for "Продолжить" and the phone. */
+    /** A ~320×180 picture of the page for "Continue" and the phone. */
     private fun captureThumb() {
         val url = web.url?.takeIf { it.startsWith("http") } ?: return
         if (web.width == 0 || web.height == 0) return
@@ -1084,7 +1147,7 @@ class MainActivity : Activity() {
         main.postDelayed(hideToast, ms)
     }
 
-    /** Lime line on the TV, plus the phone's "Открывается на ТВ" bar (every 10 % is plenty). */
+    /** Lime line on the TV, plus the phone's "Opening on TV" bar (every 10 % is plenty). */
     private fun loadProgress(p: Int) {
         loadBar.progress(p)
         if (p == 100 || p - loadSent >= 10 || p < loadSent) {

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lang">ru</string>
+
+    <string name="opening">Открываю %1$s…</string>
+    <string name="load_failed">Не открылось: %1$s</string>
+    <string name="phone_connected">Телефон подключён</string>
+    <string name="phones_dropped">Все телефоны отключены</string>
+    <string name="site_data_cleared">Данные сайтов удалены</string>
+    <string name="history_cleared">История очищена</string>
+    <string name="settings_unavailable">Настройки пока недоступны</string>
+    <string name="media_toast">Пульт на телефоне переключился в режим медиа</string>
+
+    <string name="fav_added">Добавлено на главный экран</string>
+    <string name="fav_removed">Убрано с главного экрана</string>
+    <string name="fav_exists">Уже на главном экране</string>
+    <string name="fav_full">На главном экране уже %1$d сайтов — уберите какой-нибудь</string>
+    <string name="fav_no_site">На телевизоре сейчас не открыт сайт</string>
+    <string name="fav_bad_url">Это не похоже на адрес сайта</string>
+    <string name="wikipedia">Википедия</string>
+
+    <string name="dns_system">как в системе</string>
+    <string name="dns_custom">свой</string>
+    <string name="dns_need_url">Нужен адрес DNS-over-HTTPS или IP</string>
+    <string name="dns_works">Работает · ответ за %1$d мс</string>
+    <string name="dns_failed">Сервер не ответил: %1$s</string>
+    <string name="dns_error">ошибка</string>
+
+    <string name="proxy_on">Прокси включён</string>
+    <string name="proxy_off">Прокси выключен</string>
+    <string name="proxy_need_url">Нужен адрес вида socks5://логин:пароль@host:1080</string>
+    <string name="proxy_works">Работает · соединение за %1$d мс</string>
+    <string name="proxy_failed">Не работает: %1$s</string>
+    <string name="proxy_dropped">прокси оборвал соединение</string>
+    <string name="proxy_not_socks">это не SOCKS5-прокси</string>
+    <string name="proxy_bad_login">прокси не принял логин или пароль</string>
+    <string name="proxy_needs_login">прокси требует логин и пароль</string>
+    <string name="proxy_odd_reply">непонятный ответ прокси</string>
+    <string name="proxy_no_route">прокси не смог соединиться с %1$s (код %2$d)</string>
+    <string name="proxy_closed">прокси закрыл соединение</string>
+    <string name="proxy_replied">прокси ответил: %1$s</string>
+
+    <string name="vpn_on_toast">VPN включён</string>
+    <string name="vpn_off_toast">VPN выключен</string>
+    <string name="vpn_profile">профиль</string>
+    <string name="vpn_saved">Профиль сохранён</string>
+    <string name="vpn_no_file">Сначала загрузите файл .ovpn</string>
+    <string name="vpn_needs_login">Этому профилю нужны логин и пароль</string>
+    <string name="vpn_bad_file">Не удалось прочитать .ovpn: %1$s</string>
+    <string name="vpn_start_failed">Не удалось запустить</string>
+    <string name="vpn_confirm">Подтвердите на телевизоре</string>
+    <string name="vpn_denied">Разрешение не дано</string>
+    <string name="vpn_connected">Подключён</string>
+    <string name="vpn_connecting">Подключается…</string>
+    <string name="vpn_off">Выключен</string>
+    <string name="vpn_auth_failed">Неверный логин или пароль</string>
+    <string name="vpn_no_network">Нет сети</string>
+    <string name="vpn_paused">На паузе</string>
+
+    <string name="hint_swipe">Водите пальцем — курсор</string>
+    <string name="hint_two_fingers">Два пальца — прокрутка</string>
+    <string name="hint_type">Поле ввода — печатайте на телефоне</string>
+    <string name="hint_arrows">Стрелки — курсор</string>
+    <string name="hint_ok">OK — клик</string>
+    <string name="hint_menu">Меню — меню страницы</string>
+
+    <string name="video">Видео</string>
+    <string name="video_ask">Открыть во весь экран?</string>
+    <string name="video_full">Во весь экран</string>
+    <string name="video_not_now">Не сейчас</string>
+
+    <string name="menu_address">OK — ввести адрес или поиск</string>
+    <string name="menu_back">Назад</string>
+    <string name="menu_forward">Вперёд</string>
+    <string name="menu_reload">Обновить</string>
+    <string name="menu_home">Домой</string>
+    <string name="menu_fav">В избранное</string>
+    <string name="menu_faved">В избранном</string>
+    <string name="menu_zoom">Масштаб</string>
+    <string name="menu_cursor">Курсор</string>
+    <string name="menu_scroll">Прокрутка</string>
+    <string name="menu_settings">Настройки</string>
+
+    <string name="player_phone">Управление с телефона</string>
+    <string name="player_subs">Субтитры</string>
+    <string name="player_exit">На страницу</string>
+    <string name="player_live">эфир</string>
+</resources>

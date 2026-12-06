@@ -17,6 +17,11 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
+/** A proxy failure the user gets to read: string resource [res] with [args]. */
+class ProxyError(val res: Int, vararg val args: Any) : java.io.IOException()
+
+private fun fail(res: Int, vararg args: Any): Nothing = throw ProxyError(res, *args)
+
 data class Preset(val name: String, val url: String, val bootstrap: List<String>)
 
 val PRESETS = mapOf(
@@ -90,7 +95,7 @@ data class Upstream(val socks: Boolean, val host: String, val port: Int, val use
         val o = s.getOutputStream()
         val i = DataInputStream(s.getInputStream()) // unbuffered: nothing past the handshake gets swallowed
         o.write(if (user.isNotEmpty()) byteArrayOf(5, 2, 0, 2) else byteArrayOf(5, 1, 0))
-        check(i.readUnsignedByte() == 5) { "это не SOCKS5-прокси" }
+        if (i.readUnsignedByte() != 5) fail(R.string.proxy_not_socks)
         when (i.readUnsignedByte()) {
             0 -> {}
             2 -> {
@@ -98,29 +103,29 @@ data class Upstream(val socks: Boolean, val host: String, val port: Int, val use
                 val p = pass.toByteArray()
                 o.write(byteArrayOf(1, u.size.toByte()) + u + byteArrayOf(p.size.toByte()) + p)
                 i.readUnsignedByte()
-                check(i.readUnsignedByte() == 0) { "прокси не принял логин или пароль" }
+                if (i.readUnsignedByte() != 0) fail(R.string.proxy_bad_login)
             }
-            else -> error("прокси требует логин и пароль")
+            else -> fail(R.string.proxy_needs_login)
         }
         val h = host.toByteArray()
         o.write(byteArrayOf(5, 1, 0, 3, h.size.toByte()) + h + byteArrayOf((port shr 8).toByte(), port.toByte()))
-        check(i.readUnsignedByte() == 5) { "непонятный ответ прокси" }
+        if (i.readUnsignedByte() != 5) fail(R.string.proxy_odd_reply)
         val rep = i.readUnsignedByte()
         i.readUnsignedByte()
-        val addr = when (i.readUnsignedByte()) { 1 -> 4; 4 -> 16; 3 -> i.readUnsignedByte(); else -> error("непонятный ответ прокси") }
+        val addr = when (i.readUnsignedByte()) { 1 -> 4; 4 -> 16; 3 -> i.readUnsignedByte(); else -> fail(R.string.proxy_odd_reply) }
         i.readFully(ByteArray(addr + 2))
-        check(rep == 0) { "прокси не смог соединиться с $host (код $rep)" }
+        if (rep != 0) fail(R.string.proxy_no_route, host, rep)
     }
 
     private fun connect(s: Socket, host: String, port: Int) {
         val target = if (':' in host) "[$host]:$port" else "$host:$port"
         s.getOutputStream().write("CONNECT $target HTTP/1.1\r\nHost: $target\r\n${authHeader()}\r\n".toByteArray())
-        val head = readHead(s.getInputStream()) ?: error("прокси закрыл соединение")
+        val head = readHead(s.getInputStream()) ?: fail(R.string.proxy_closed)
         val status = head.lineSequence().first()
         when (status.split(' ').getOrNull(1)) {
             "200" -> {}
-            "407" -> error("прокси не принял логин или пароль")
-            else -> error("прокси ответил: $status")
+            "407" -> fail(R.string.proxy_bad_login)
+            else -> fail(R.string.proxy_replied, status)
         }
     }
 

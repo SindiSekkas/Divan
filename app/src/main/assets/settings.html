@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1920">
-<title>divan · Настройки</title>
+<title>divan · Settings</title>
 <style> /* fonts come from divan itself (MainActivity.FONTS), so pages don't wait for the network */
 @font-face{font-family:Manrope;font-weight:200 800;font-display:block;src:url(/f/manrope)}
 @font-face{font-family:Unbounded;font-weight:200 900;font-display:block;src:url(/f/unbounded)}
@@ -14,6 +14,8 @@ input:read-only{caret-color:transparent} /* walked past, not being typed into */
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#0D0E10;color:#F2F2EE;font-family:Manrope,system-ui,sans-serif;overflow:hidden}
 body{display:flex}
+body{transition:filter .25s ease-out}
+body.blur{filter:blur(10px)} /* while divan switches the language */
 button,input{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;text-align:left}
 :focus{outline:none}
 button:focus{outline:4px solid var(--acc);outline-offset:6px}
@@ -129,51 +131,182 @@ svg.open{transform:rotate(90deg)}
 </style>
 </head>
 <body>
-<nav aria-label="Разделы настроек">
+<nav aria-label="Settings sections">
   <div class="word">divan<b>.</b></div>
-  <h1>Настройки</h1>
+  <h1>Settings</h1>
   <div class="items">
-    <button type="button" data-s="phones"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>Пульт и телефоны</button>
-    <button type="button" data-s="network"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>Сеть и приватность</button>
-    <button type="button" data-s="home"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>Главная и поиск</button>
-    <button type="button" data-s="control"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.04 4.69a.5.5 0 0 1 .65-.65l16 6.5a.5.5 0 0 1-.06.95l-6.12 1.58a2 2 0 0 0-1.44 1.43l-1.58 6.13a.5.5 0 0 1-.95.06z"/></svg>Управление</button>
-    <button type="button" data-s="about"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>О divan</button>
+    <button type="button" data-s="phones"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>Remote and phones</button>
+    <button type="button" data-s="network"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>Network and privacy</button>
+    <button type="button" data-s="home"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>Home and search</button>
+    <button type="button" data-s="control"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.04 4.69a.5.5 0 0 1 .65-.65l16 6.5a.5.5 0 0 1-.06.95l-6.12 1.58a2 2 0 0 0-1.44 1.43l-1.58 6.13a.5.5 0 0 1-.95.06z"/></svg>Controls</button>
+    <button type="button" data-s="about"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>About divan</button>
   </div>
   <span id="ver"></span>
 </nav>
 <section id="content"></section>
 <template id="cheat">
     <div class="cheat">
-      <section><h3><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="5"/><circle cx="12" cy="9" r="2"/></svg>Пульт телевизора</h3>
-        <span class="tr"><span class="tk"><i class="kc">◀</i><i class="kc">▲</i><i class="kc">▶</i></span>Стрелки — курсор, у края экрана — прокрутка</span>
-        <span class="tr"><span class="tk"><i class="kc w ok">OK</i></span>Клик там, где курсор</span>
-        <span class="tr"><span class="tk"><i class="kc w">Долгое OK</i></span>Меню страницы: адрес, избранное, масштаб</span>
-        <span class="tr"><span class="tk"><i class="kc w">Назад</i></span>Назад по страницам, закрыть окно</span>
-        <span class="tr"><span class="tk"><i class="kc w">▶ ❚❚</i></span>Пауза в видео</span>
+      <section><h3><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="5"/><circle cx="12" cy="9" r="2"/></svg>TV remote</h3>
+        <span class="tr"><span class="tk"><i class="kc">◀</i><i class="kc">▲</i><i class="kc">▶</i></span>Arrows move the cursor and scroll at the screen edge</span>
+        <span class="tr"><span class="tk"><i class="kc w ok">OK</i></span>Click where the cursor is</span>
+        <span class="tr"><span class="tk"><i class="kc w">Hold OK</i></span>Page menu: address, favorites, zoom</span>
+        <span class="tr"><span class="tk"><i class="kc w">Back</i></span>Go back a page, close a window</span>
+        <span class="tr"><span class="tk"><i class="kc w">▶ ❚❚</i></span>Pause a video</span>
       </section>
-      <section><h3><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>Телефон</h3>
-        <span class="tr"><span class="tk ph">1 палец</span>Водите — курсор, тап — клик</span>
-        <span class="tr"><span class="tk ph">2 пальца</span>Прокрутка страницы с инерцией</span>
-        <span class="tr"><span class="tk ph">Полоса справа</span>Прокрутка одним большим пальцем</span>
-        <span class="tr"><span class="tk ph">Клавиатура</span>Печатаете — текст сразу на ТВ</span>
-        <span class="tr"><span class="tk ph">★</span>Сайт с телевизора — в избранное</span>
+      <section><h3><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>Phone</h3>
+        <span class="tr"><span class="tk ph">1 finger</span>Swipe to move, tap to click</span>
+        <span class="tr"><span class="tk ph">2 fingers</span>Scroll the page with momentum</span>
+        <span class="tr"><span class="tk ph">Side strip</span>Scroll with one thumb</span>
+        <span class="tr"><span class="tk ph">Keyboard</span>Type, and the text appears on the TV</span>
+        <span class="tr"><span class="tk ph">★</span>Save the TV's site to favorites</span>
       </section>
     </div>
 </template>
 
 <script>
+// The page is in English; RU has the Russian for each of its strings, keyed by the English. divan sends the TV's language in the state.
+const RU = {
+  'TV remote': 'Пульт телевизора',
+  'Arrows move the cursor and scroll at the screen edge': 'Стрелки — курсор, у края экрана — прокрутка',
+  'Click where the cursor is': 'Клик там, где курсор',
+  'Hold OK': 'Долгое OK',
+  'Page menu: address, favorites, zoom': 'Меню страницы: адрес, избранное, масштаб',
+  'Back': 'Назад',
+  'Go back a page, close a window': 'Назад по страницам, закрыть окно',
+  'Pause a video': 'Пауза в видео',
+  'Phone': 'Телефон',
+  '1 finger': '1 палец',
+  'Swipe to move, tap to click': 'Водите — курсор, тап — клик',
+  '2 fingers': '2 пальца',
+  'Scroll the page with momentum': 'Прокрутка страницы с инерцией',
+  'Side strip': 'Полоса справа',
+  'Scroll with one thumb': 'Прокрутка одним большим пальцем',
+  'Keyboard': 'Клавиатура',
+  'Type, and the text appears on the TV': 'Печатаете — текст сразу на ТВ',
+  'Save the TV\'s site to favorites': 'Сайт с телевизора — в избранное',
+  'divan · Settings': 'divan · Настройки',
+  'Settings sections': 'Разделы настроек',
+  'Settings': 'Настройки',
+  'Remote and phones': 'Пульт и телефоны',
+  'Network and privacy': 'Сеть и приватность',
+  'Home and search': 'Главная и поиск',
+  'Controls': 'Управление',
+  'About divan': 'О divan',
+  'System default': 'Как в системе',
+  'Your router\'s or ISP\'s DNS': 'DNS роутера или провайдера',
+  '1.1.1.1 · fast, no filtering': '1.1.1.1 · быстрый, без фильтров',
+  'Blocks ads and trackers': 'Режет рекламу и трекеры',
+  'Blocks malicious sites': 'Блокирует вредоносные сайты',
+  'Custom server': 'Свой сервер',
+  'DNS-over-HTTPS, typed on your phone or the TV keyboard': 'DNS-over-HTTPS — с телефона или клавиатурой ТВ',
+  'https://dns.example.com/dns-query or 1.1.1.1': 'https://dns.example.com/dns-query или 1.1.1.1',
+  'Custom DNS server': 'Свой DNS-сервер',
+  'socks5://user:password@host:1080': 'socks5://логин:пароль@host:1080',
+  'Proxy address': 'Адрес прокси',
+  'Site address, like megogo.net': 'Адрес сайта, например megogo.net',
+  'Site address': 'Адрес сайта',
+  'Press OK again to confirm': 'Нажмите OK ещё раз, чтобы подтвердить',
+  'Done': 'Готово',
+  'Sure?': 'Точно?',
+  'The remote opens in your phone\'s browser. Nothing to install.': 'Пульт открывается в браузере телефона — ставить ничего не нужно.',
+  'Connected now': 'Подключены сейчас',
+  'None yet': 'Пока ни одного',
+  'connected now': 'подключён сейчас',
+  'or open': 'или откройте',
+  'no network': 'нет сети',
+  'and enter': 'и введите',
+  'Point your phone\'s camera at the QR code': 'Наведите камеру телефона на QR-код',
+  'Add another phone': 'Подключить ещё один',
+  'Disconnect all phones': 'Отключить все телефоны',
+  'This changes the key, so every phone has to connect again.': 'Ключ сменится — каждому телефону нужно будет подключиться заново.',
+  'Network · for the browser only, the rest of the TV stays as it is': 'Сеть · только для браузера, телевизор не затрагивается',
+  'Which server looks up site addresses': 'Какой сервер узнаёт адреса сайтов',
+  'selected': 'выбран',
+  'Proxy': 'Прокси',
+  'SOCKS5 or HTTP, a VPN without the system VPN': 'SOCKS5 или HTTP — VPN без системного VPN',
+  '{0} · on': '{0} · включён',
+  'Off': 'Выключен',
+  'Not set up': 'Не настроен',
+  'Check and turn on': 'Проверить и включить',
+  'Turn off': 'Выключить',
+  'Upload the .ovpn file from your phone': 'Файл .ovpn загружается с телефона',
+  'No profile': 'Нет профиля',
+  'Privacy': 'Приватность',
+  'Save history': 'Сохранять историю',
+  'Used for Continue on the home screen': 'Для «Недавних» на главном экране',
+  'Block pop-ups': 'Блокировать всплывающие окна',
+  'New tabs open in the same one': 'Новые вкладки открываются в этой же',
+  'Clear site data': 'Очистить данные сайтов',
+  'Cookies, sign-ins, cache and history': 'Cookies, входы на сайтах, кэш и история',
+  'Addresses, passwords and files are easier to enter on your phone. Without a phone, the TV keyboard opens.': 'Адреса, пароли и файлы удобнее вводить с телефона. Без телефона откроется клавиатура телевизора.',
+  'Favorites on the home screen': 'Избранное на главной',
+  '◀ ▶ to move · OK when done · ▼ to remove': '◀ ▶ — переставить · OK — готово · ▼ — удалить',
+  'OK to pick up and move ◀ ▶ · hold OK to remove': 'OK — взять и переставить ◀ ▶ · долгое OK — удалить',
+  'Add': 'Добавить',
+  'Remove "{0}"': 'Удалить «{0}»',
+  'Search': 'Поиск',
+  'Language': 'Язык',
+  'divan on this TV. The phone remote uses your phone\'s language.': 'divan на этом телевизоре. Пульт на телефоне — на языке телефона.',
+  'System': 'Как в системе',
+  'When you type words, not an address': 'Если в строке не адрес, а слова',
+  'On start, open': 'При запуске открывать',
+  'What to show when you open divan': 'Что показать, когда включаете divan',
+  'Home screen': 'Главный экран',
+  'Last page': 'Последнюю страницу',
+  'Show "Continue"': 'Показывать «Продолжить»',
+  'Recent sites and videos, from where you left off': 'Недавние сайты и видео с того места, где остановились',
+  'Clear history': 'Очистить историю',
+  '{0} of 5': '{0} из 5',
+  'Cursor speed': 'Скорость курсора',
+  'For the arrows and the phone touchpad': 'И для стрелок, и для тачпада телефона',
+  'Arrows on websites': 'Стрелки на сайтах',
+  'At the screen edge, the cursor scrolls the page': 'У края экрана курсор листает страницу',
+  'Move the cursor': 'Двигают курсор',
+  'Scroll the page': 'Листают страницу',
+  'TV keyboard': 'Клавиатура телевизора',
+  'For text fields on websites': 'Для полей ввода на сайтах',
+  'Without a phone': 'Когда нет телефона',
+  'Always': 'Всегда',
+  'Never': 'Никогда',
+  'Video and hints': 'Видео и подсказки',
+  'Offer full screen for videos': 'Предлагать видео во весь экран',
+  'A card at the bottom when a video starts playing': 'Карточка внизу, когда на странице заиграло видео',
+  'Gesture hints': 'Подсказки жестов',
+  'At the bottom of the screen on the first few sites': 'Внизу экрана на первых сайтах',
+  'Take the tutorial': 'Пройти обучение',
+  'Navigation, video, menu and favorites in three short steps': 'Навигация, видео, меню и избранное — три коротких шага',
+  'Browser for Android TV · version {0}': 'Браузер для Android TV · версия {0}',
+  'Cheat sheet': 'Шпаргалка',
+  'OpenVPN for Android is licensed under GPLv2, so divan is GPLv2 too. The Unbounded, Manrope and JetBrains Mono fonts use the SIL Open Font License.': 'OpenVPN for Android распространяется под GPLv2, поэтому divan тоже подпадает под GPLv2. Шрифты Unbounded, Manrope и JetBrains Mono — SIL Open Font License.',
+  'Checking the server…': 'Проверяем сервер…',
+  'Checking the proxy…': 'Проверяем прокси…',
+  'QR code to connect a phone': 'QR-код для подключения телефона',
+};
+const L = (window.__state || {}).lang === 'ru' ? RU : {};
+function tr(s, ...a) { return (L[s] || s).replace(/\{(\d)\}/g, (_, i) => a[i]); }
+// The static markup in the page's language: text nodes, placeholders and labels.
+function translate(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) { const s = n.nodeValue.trim(); if (L[s]) n.nodeValue = n.nodeValue.replace(s, () => L[s]); }
+  for (const e of root.querySelectorAll('[placeholder],[aria-label]')) for (const a of ['placeholder', 'aria-label']) {
+    const v = e.getAttribute(a);
+    if (v && L[v]) e.setAttribute(a, L[v]);
+  }
+}
+if (L === RU) { document.documentElement.lang = 'ru'; document.title = tr(document.title); translate(document.body); translate(document.querySelector('#cheat').content); }
+
 const $ = s => document.querySelector(s);
 const NS = 'http://www.w3.org/2000/svg';
 const DIRS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-const TITLES = { phones: 'Пульт и телефоны', network: 'Сеть и приватность', home: 'Главная и поиск', control: 'Управление', about: 'О divan' };
+const TITLES = { phones: 'Remote and phones', network: 'Network and privacy', home: 'Home and search', control: 'Controls', about: 'About divan' };
 const DEF = { search: 'google', startup: 'home', showRecent: true, history: true, popups: true, arrows: 'cursor',
-  cursorSpeed: 3, tvKeyboard: 'nophone', videoPrompt: true, hints: true };
+  cursorSpeed: 3, tvKeyboard: 'nophone', videoPrompt: true, hints: true, lang: 'system' };
 const DNS = [
-  ['sys', 'Как в системе', 'DNS роутера или провайдера'],
-  ['cf', 'Cloudflare', '1.1.1.1 · быстрый, без фильтров'],
-  ['ag', 'AdGuard', 'Режет рекламу и трекеры'],
-  ['q9', 'Quad9', 'Блокирует вредоносные сайты'],
-  ['custom', 'Свой сервер', 'DNS-over-HTTPS — с телефона или клавиатурой ТВ'],
+  ['sys', 'System default', "Your router's or ISP's DNS"],
+  ['cf', 'Cloudflare', '1.1.1.1 · fast, no filtering'],
+  ['ag', 'AdGuard', 'Blocks ads and trackers'],
+  ['q9', 'Quad9', 'Blocks malicious sites'],
+  ['custom', 'Custom server', 'DNS-over-HTTPS, typed on your phone or the TV keyboard'],
 ];
 const COLORS = ['#FF8A5C', '#FFB347', '#B9A3FF', '#7CB8FF', '#FF8FC7', '#F2F2EE'];
 const KNOWN = { 'youtube.com': 0, 'twitch.tv': 2, 'megogo.net': 3, 'wikipedia.org': 5 };
@@ -216,9 +349,9 @@ function field(k, placeholder, label) {
   i.readOnly = true; // until OK, see the keydown handler below
   return i;
 }
-const dnsInput = field('in-dns', 'https://dns.example.com/dns-query или 1.1.1.1', 'Свой DNS-сервер');
-const proxyInput = field('in-proxy', 'socks5://логин:пароль@host:1080', 'Адрес прокси');
-const addInput = field('in-add', 'Адрес сайта, например megogo.net', 'Адрес сайта');
+const dnsInput = field('in-dns', tr('https://dns.example.com/dns-query or 1.1.1.1'), tr('Custom DNS server'));
+const proxyInput = field('in-proxy', tr('socks5://user:password@host:1080'), tr('Proxy address'));
+const addInput = field('in-add', tr('Site address, like megogo.net'), tr('Site address'));
 function form(input, submit, ...extra) {
   const f = el('form', 'frm');
   f.append(input, ...extra);
@@ -230,15 +363,15 @@ function form(input, submit, ...extra) {
 function row(k, title, sub, right, onclick, cls) {
   const b = btn('row' + (cls ? ' ' + cls : ''), null, k, onclick);
   const tx = el('span', 'tx');
-  tx.append(el('b', null, title));
-  if (sub) tx.append(el('small', null, sub));
+  tx.append(el('b', null, tr(title)));
+  if (sub) tx.append(el('small', null, tr(sub)));
   b.append(tx, ...[].concat(right || []));
   return b;
 }
 function chev(isOpen) { const c = icon('chev'); if (isOpen) c.classList.add('open'); return c; }
 function val(t, acc) { return el('span', acc ? 'val acc' : 'val', t); }
 function sw(on) { return el('span', on ? 'sw on' : 'sw'); }
-function gh(t, gap) { return el('span', gap ? 'gh gap' : 'gh', t); }
+function gh(t, gap) { return el('span', gap ? 'gh gap' : 'gh', tr(t)); }
 function status(st, cls) {
   if (!st) return null;
   const box = el('div', 'status' + (st.wait ? ' wait' : st.ok ? '' : ' bad') + (cls ? ' ' + cls : ''));
@@ -253,7 +386,7 @@ function segRow(key, title, sub, opts, tight) {
   const v = cur(key), seg = el('span', 'seg' + (tight ? ' tight' : ''));
   seg.setAttribute('role', 'radiogroup');
   for (const [id, t] of opts) {
-    const o = el('span', null, t);
+    const o = el('span', null, tr(t));
     o.setAttribute('role', 'radio');
     o.setAttribute('aria-checked', id === v);
     seg.append(o);
@@ -270,8 +403,8 @@ function segRow(key, title, sub, opts, tight) {
 }
 // Two presses: the first arms the row, the second does it. Moving away disarms.
 function danger(k, title, sub, action) {
-  const r = row(k, title, armed === k ? 'Нажмите OK ещё раз, чтобы подтвердить' : done === k ? 'Готово' : sub,
-    armed === k ? val('Точно?') : chev(), () => {
+  const r = row(k, title, armed === k ? 'Press OK again to confirm' : done === k ? 'Done' : sub,
+    armed === k ? val(tr('Sure?')) : chev(), () => {
       if (armed === k) { armed = ''; done = k; action(); } else { armed = k; done = ''; }
       render();
     }, 'warn');
@@ -280,70 +413,70 @@ function danger(k, title, sub, action) {
 
 // --- sections -------------------------------------------------------------------------------------------------
 function phones() {
-  const out = [el('p', 'lead', 'Пульт открывается в браузере телефона — ставить ничего не нужно.'), gh('Подключены сейчас')];
+  const out = [el('p', 'lead', tr("The remote opens in your phone's browser. Nothing to install.")), gh('Connected now')];
   const list = S.phones || [];
-  if (!list.length) out.push(el('div', 'phone none', 'Пока ни одного'));
+  if (!list.length) out.push(el('div', 'phone none', tr('None yet')));
   for (const p of list) {
     const r = el('div', 'phone'), ic = el('span'), t = el('span', 'tx');
     ic.append(icon('phone'));
-    t.append(el('b', null, p.name || 'Телефон'), el('small', null, 'подключён сейчас'));
+    t.append(el('b', null, p.name || tr('Phone')), el('small', null, tr('connected now')));
     r.append(ic, t, el('span', 'dot'));
     out.push(r);
   }
   const add = el('div', 'addone'), qr = el('div', 'qr'), col = el('div'), how = el('span');
   drawQr(qr, S.qr);
-  how.append('или откройте ', el('span', 'url', (S.phoneUrl || '').replace(/^https?:\/\//, '') || 'нет сети'), ' и введите');
+  how.append(tr('or open') + ' ', el('span', 'url', (S.phoneUrl || '').replace(/^https?:\/\//, '') || tr('no network')), ' ' + tr('and enter'));
   const code = el('div', 'code');
   code.append(...[...String(S.code || '')].map(d => el('span', null, d)));
-  col.append(el('span', null, 'Наведите камеру телефона на QR-код'), how, code);
+  col.append(el('span', null, tr("Point your phone's camera at the QR code")), how, code);
   add.append(qr, col);
-  out.push(gh('Подключить ещё один', true), add,
-    danger('revoke', 'Отключить все телефоны', 'Ключ сменится — каждому телефону нужно будет подключиться заново.', () => send({ t: 'revoke' })));
+  out.push(gh('Add another phone', true), add,
+    danger('revoke', 'Disconnect all phones', 'This changes the key, so every phone has to connect again.', () => send({ t: 'revoke' })));
   return out;
 }
 
 function network() {
   const d = S.dns || {}, p = S.proxy || {}, v = S.vpn || {};
-  const out = [gh('Сеть · только для браузера, телевизор не затрагивается'),
-    row('dns', 'DNS', 'Какой сервер узнаёт адреса сайтов', [val(d.name || 'как в системе', true), chev(open === 'dns')], () => toggle('dns'))];
+  const out = [gh('Network · for the browser only, the rest of the TV stays as it is'),
+    row('dns', 'DNS', 'Which server looks up site addresses', [val(d.name || tr('System default'), true), chev(open === 'dns')], () => toggle('dns'))];
   if (open === 'dns') {
     const id = d.id || 'sys';
     for (const [k, t, sub] of DNS) {
       const b = btn('radio in', null, 'd-' + k, () => pickDns(k)), tx = el('span', 'tx');
       b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', k === id);
-      tx.append(el('b', null, t), el('small', null, sub));
+      tx.append(el('b', null, tr(t)), el('small', null, tr(sub)));
       b.append(el('i'), tx);
-      if (k === id) b.append(el('em', null, 'выбран'));
+      if (k === id) b.append(el('em', null, tr('selected')));
       out.push(b);
     }
     if (customDns || id === 'custom') out.push(Object.assign(form(dnsInput, submitDns), { className: 'frm in' }));
     out.push(status(pend.dns ? { wait: true, text: pend.dns } : S.dnsStatus, 'in'));
   }
-  out.push(row('proxy', 'Прокси', 'SOCKS5 или HTTP — VPN без системного VPN',
-    [val(p.on ? p.label + ' · включён' : p.label ? 'Выключен' : 'Не настроен'), chev(open === 'proxy')], () => toggle('proxy')));
+  out.push(row('proxy', 'Proxy', 'SOCKS5 or HTTP, a VPN without the system VPN',
+    [val(p.on ? tr('{0} · on', p.label) : tr(p.label ? 'Off' : 'Not set up')), chev(open === 'proxy')], () => toggle('proxy')));
   if (open === 'proxy') {
     const b = el('div', 'btns in');
-    b.append(btn('pri', 'Проверить и включить', 'p-on', proxyOn));
-    if (p.on) b.append(btn('sec', 'Выключить', 'p-off', () => send({ t: 'proxy', on: false })));
+    b.append(btn('pri', tr('Check and turn on'), 'p-on', proxyOn));
+    if (p.on) b.append(btn('sec', tr('Turn off'), 'p-off', () => send({ t: 'proxy', on: false })));
     out.push(Object.assign(form(proxyInput, proxyOn), { className: 'frm in' }), b,
       status(pend.proxy ? { wait: true, text: pend.proxy } : S.proxyStatus, 'in'));
   }
-  out.push(row('vpn', 'VPN · OpenVPN', v.has ? [v.name, v.text].filter(Boolean).join(' · ') : 'Файл .ovpn загружается с телефона',
-    v.has ? sw(v.on) : val('Нет профиля'), () => v.has && send({ t: 'vpn', on: !v.on })));
-  out.push(gh('Приватность', true),
-    toggleRow('history', 'Сохранять историю', 'Для «Недавних» на главном экране'),
-    toggleRow('popups', 'Блокировать всплывающие окна', 'Новые вкладки открываются в этой же'),
-    danger('clearAll', 'Очистить данные сайтов', 'Cookies, входы на сайтах, кэш и история', () => send({ t: 'clear', what: 'all' })),
-    el('span', 'foot', 'Адреса, пароли и файлы удобнее вводить с телефона. Без телефона откроется клавиатура телевизора.'));
+  out.push(row('vpn', 'VPN · OpenVPN', v.has ? [v.name, v.text].filter(Boolean).join(' · ') : 'Upload the .ovpn file from your phone',
+    v.has ? sw(v.on) : val(tr('No profile')), () => v.has && send({ t: 'vpn', on: !v.on })));
+  out.push(gh('Privacy', true),
+    toggleRow('history', 'Save history', 'Used for Continue on the home screen'),
+    toggleRow('popups', 'Block pop-ups', 'New tabs open in the same one'),
+    danger('clearAll', 'Clear site data', 'Cookies, sign-ins, cache and history', () => send({ t: 'clear', what: 'all' })),
+    el('span', 'foot', tr('Addresses, passwords and files are easier to enter on your phone. Without a phone, the TV keyboard opens.')));
   return out;
 }
 
 function home() {
   const favs = S.favs || [];
   const box = el('div', 'box'), head = el('span', 'fh'), tiles = el('div', 'ftiles');
-  head.append(el('b', null, 'Избранное на главной'), el('small', null, picked >= 0
-    ? '◀ ▶ — переставить · OK — готово · ▼ — удалить' : 'OK — взять и переставить ◀ ▶ · долгое OK — удалить'));
+  head.append(el('b', null, tr('Favorites on the home screen')), el('small', null, tr(picked >= 0
+    ? '◀ ▶ to move · OK when done · ▼ to remove' : 'OK to pick up and move ◀ ▶ · hold OK to remove')));
   favs.forEach((f, i) => {
     const h = f.host || host(f.u);
     const t = btn('ft' + (picked === i ? ' up' : ''), null, 'ft' + i, () => { picked = picked === i ? -1 : i; render(); });
@@ -355,49 +488,51 @@ function home() {
     tiles.append(t);
   });
   const add = btn('ft add', null, 'ft-add', () => { open = open === 'add' ? '' : 'add'; render(open ? 'in-add' : 'ft-add'); });
-  add.append(el('i', null, '+'), el('span', null, 'Добавить'));
+  add.append(el('i', null, '+'), el('span', null, tr('Add')));
   tiles.append(add);
   box.append(head, tiles);
   if (picked >= 0 && favs[picked]) {
-    const rm = btn('out', 'Удалить «' + (favs[picked].t || favs[picked].host || '') + '»', 'rm', () => removeFav(picked));
+    const rm = btn('out', tr('Remove "{0}"', favs[picked].t || favs[picked].host || ''), 'rm', () => removeFav(picked));
     rm.onKey = ([, dy]) => { if (dy < 0) render('ft' + picked); return true; };
     box.append(rm);
   }
-  if (open === 'add') box.append(form(addInput, submitAdd, btn('pri', 'Добавить', 'add-ok', submitAdd)));
-  return [segRow('search', 'Поиск', 'Если в строке не адрес, а слова', [['google', 'Google'], ['ddg', 'DuckDuckGo'], ['bing', 'Bing']]),
+  if (open === 'add') box.append(form(addInput, submitAdd, btn('pri', tr('Add'), 'add-ok', submitAdd)));
+  return [segRow('search', 'Search', 'When you type words, not an address', [['google', 'Google'], ['ddg', 'DuckDuckGo'], ['bing', 'Bing']]),
+    // each language is named in itself; "System" follows the TV
+    segRow('lang', 'Language', "divan on this TV. The phone remote uses your phone's language.", [['system', 'System'], ['en', 'English'], ['ru', 'Русский']]),
     box,
-    segRow('startup', 'При запуске открывать', 'Что показать, когда включаете divan', [['home', 'Главный экран'], ['last', 'Последнюю страницу']]),
-    toggleRow('showRecent', 'Показывать «Продолжить»', 'Недавние сайты и видео с того места, где остановились'),
-    danger('clearHist', 'Очистить историю', '', () => send({ t: 'clear', what: 'history' }))];
+    segRow('startup', 'On start, open', 'What to show when you open divan', [['home', 'Home screen'], ['last', 'Last page']]),
+    toggleRow('showRecent', 'Show "Continue"', 'Recent sites and videos, from where you left off'),
+    danger('clearHist', 'Clear history', '', () => send({ t: 'clear', what: 'history' }))];
 }
 
 function control() {
   const n = cur('cursorSpeed'), bars = el('span', 'bars');
-  bars.setAttribute('aria-label', n + ' из 5');
+  bars.setAttribute('aria-label', tr('{0} of 5', n));
   for (let i = 1; i <= 5; i++) bars.append(el('i', i <= n ? 'on' : ''));
-  const speed = row('s-cursorSpeed', 'Скорость курсора', 'И для стрелок, и для тачпада телефона', bars, () => set('cursorSpeed', n % 5 + 1));
+  const speed = row('s-cursorSpeed', 'Cursor speed', 'For the arrows and the phone touchpad', bars, () => set('cursorSpeed', n % 5 + 1));
   speed.onKey = ([dx]) => {
     const m = cur('cursorSpeed') + dx;
     if (!dx || m < 1 || m > 5) return false;
     set('cursorSpeed', m);
     return true;
   };
-  return [gh('Пульт телевизора'),
-    segRow('arrows', 'Стрелки на сайтах', 'У края экрана курсор листает страницу', [['cursor', 'Двигают курсор'], ['scroll', 'Листают страницу']]),
+  return [gh('TV remote'),
+    segRow('arrows', 'Arrows on websites', 'At the screen edge, the cursor scrolls the page', [['cursor', 'Move the cursor'], ['scroll', 'Scroll the page']]),
     speed,
-    segRow('tvKeyboard', 'Клавиатура телевизора', 'Для полей ввода на сайтах', [['nophone', 'Когда нет телефона'], ['always', 'Всегда'], ['never', 'Никогда']], true),
-    gh('Видео и подсказки', true),
-    toggleRow('videoPrompt', 'Предлагать видео во весь экран', 'Карточка внизу, когда на странице заиграло видео'),
-    toggleRow('hints', 'Подсказки жестов', 'Внизу экрана на первых сайтах')];
+    segRow('tvKeyboard', 'TV keyboard', 'For text fields on websites', [['nophone', 'Without a phone'], ['always', 'Always'], ['never', 'Never']], true),
+    gh('Video and hints', true),
+    toggleRow('videoPrompt', 'Offer full screen for videos', 'A card at the bottom when a video starts playing'),
+    toggleRow('hints', 'Gesture hints', 'At the bottom of the screen on the first few sites')];
 }
 
 function about() {
-  const t = row('tutorial', 'Пройти обучение', 'Навигация, видео, меню и избранное — три коротких шага', chev(),
+  const t = row('tutorial', 'Take the tutorial', 'Navigation, video, menu and favorites in three short steps', chev(),
     () => send({ t: 'ui', a: 'tutorial' }));
-  return [el('p', 'lead', 'Браузер для Android TV · версия ' + (S.version || '—')), t, gh('Шпаргалка', true),
+  return [el('p', 'lead', tr('Browser for Android TV · version {0}', S.version || '—')), t, gh('Cheat sheet', true),
     document.importNode($('#cheat').content, true).firstElementChild,
-    el('span', 'foot', 'OpenVPN for Android распространяется под GPLv2, поэтому divan тоже подпадает под GPLv2. ' +
-      'Шрифты Unbounded, Manrope и JetBrains Mono — SIL Open Font License.')];
+    el('span', 'foot', tr('OpenVPN for Android is licensed under GPLv2, so divan is GPLv2 too. ' +
+      'The Unbounded, Manrope and JetBrains Mono fonts use the SIL Open Font License.'))];
 }
 const BUILD = { phones, network, home, control, about };
 
@@ -410,21 +545,21 @@ function pickDns(d) {
     return render('in-dns');
   }
   customDns = false;
-  pend.dns = 'Проверяем сервер…';
+  pend.dns = tr('Checking the server…');
   send({ t: 'dns', id: d });
   render();
 }
 function submitDns() {
   const url = dnsInput.value.trim();
   if (!url) return;
-  pend.dns = 'Проверяем сервер…';
+  pend.dns = tr('Checking the server…');
   send({ t: 'dns', id: 'custom', url });
   render('d-custom');
 }
 function proxyOn() {
   const url = proxyInput.value.trim();
   if (!url && !S.proxy?.label) return render('in-proxy');
-  pend.proxy = 'Проверяем прокси…';
+  pend.proxy = tr('Checking the proxy…');
   send({ t: 'proxy', on: true, url }); // empty = the one saved on the TV
   proxyInput.value = '';
   render('p-on');
@@ -437,7 +572,7 @@ function submitAdd() {
   open = '';
   render('ft-add');
 }
-// A picked-up tile: left/right swap it with its neighbour, down goes to "Удалить", up puts it back.
+// A picked-up tile: left/right swap it with its neighbour, down goes to "Remove", up puts it back.
 function carry(i, [dx, dy]) {
   const favs = S.favs || [], j = i + dx;
   if (dx && j >= 0 && j < favs.length) {
@@ -473,7 +608,7 @@ function render(want) {
   for (const b of document.querySelectorAll('nav button')) b.classList.toggle('cur', b.dataset.s === sec);
   $('#ver').textContent = 'divan ' + (S.version || '') + ' · Android TV';
   const c = $('#content'), top = c.scrollTop;
-  c.replaceChildren(el('h2', 'st', TITLES[sec]), ...BUILD[sec]().filter(Boolean));
+  c.replaceChildren(el('h2', 'st', tr(TITLES[sec])), ...BUILD[sec]().filter(Boolean));
   c.scrollTop = top;
   if (want || !a || a === document.body || !document.contains(a)) {
     const t = k && c.querySelector(`[data-k="${k}"]`);
@@ -503,7 +638,12 @@ document.addEventListener('focusout', e => { if (e.target.tagName === 'INPUT') s
 window.setState = s => {
   S = s || {};
   pend = {};
-  if (S.section && S.section !== lastSection && TITLES[S.section]) { lastSection = S.section; return show(S.section, true); }
+  if (S.section && S.section !== lastSection && TITLES[S.section]) {
+    lastSection = S.section;
+    show(S.section, true);
+    if (S.focus) render(S.focus); // after a language change: back on the language row
+    return;
+  }
   render();
 };
 window.onBack = () => {
@@ -567,7 +707,7 @@ function drawQr(box, q) {
   svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
   svg.setAttribute('shape-rendering', 'crispEdges');
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', 'QR-код для подключения телефона');
+  svg.setAttribute('aria-label', tr('QR code to connect a phone'));
   p.setAttribute('fill', '#0D0E10');
   p.setAttribute('d', (q && q.path) || '');
   svg.append(p);

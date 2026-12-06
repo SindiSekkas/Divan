@@ -61,6 +61,6 @@ class ProxyTest {
             s.getOutputStream().write("HTTP/1.1 407 Proxy Authentication Required\r\n\r\n".toByteArray())
         }
         val e = runCatching { Upstream(false, "127.0.0.1", port, "u", "bad").open("example.com", 443) }.exceptionOrNull()
-        assertEquals("прокси не принял логин или пароль", e?.message)
+        assertEquals(R.string.proxy_bad_login, (e as ProxyError).res)
     }
 }
