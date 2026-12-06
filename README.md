@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/screenshots/hero.png" alt="divan — браузер для Android TV, пульт — ваш телефон">
+  <img src="docs/screenshots/hero.png" alt="divan: a browser for Android TV, your phone is the remote">
 </p>
 
 <p align="center">
@@ -8,49 +8,47 @@
   <img src="https://img.shields.io/badge/GPLv2-0D0E10?style=for-the-badge" alt="GPLv2">
 </p>
 
-Браузер для телевизора, которым удобно управлять с дивана. Телефон становится пультом: ставить на него ничего не нужно,
-достаточно навести камеру на QR-код на экране.
+# divan.
 
-## Что умеет
+A browser for Android TV that is easy to use from the couch. Your phone becomes the remote: there is nothing to install, just point its camera at the QR code on the TV.
 
-- 📱 **Телефон — пульт.** Тачпад, стрелки, клавиатура и отправка ссылок прямо на экран.
-- 🎬 **Видео во весь экран.** divan сам замечает, что на странице играет видео, и предлагает развернуть его. Телефон в это время превращается в медиапульт.
-- 🛡️ **Свой DNS только для браузера.** AdGuard, Cloudflare, Quad9 или любой DNS-over-HTTPS. Остальной телевизор не затрагивается.
-- 🔒 **VPN и прокси только для браузера.** OpenVPN (`.ovpn` загружается с телефона), SOCKS5 или HTTP.
-- 📺 **Можно и без телефона.** Курсор, меню страницы и все настройки работают с обычного пульта.
-
-## Как выглядит
+- Your phone is the remote: touchpad, arrows, keyboard and links sent straight to the TV
+- Spots a playing video and offers full screen; the phone turns into a media remote
+- Its own DNS for the browser only: AdGuard, Cloudflare, Quad9 or any DNS-over-HTTPS server, the rest of the TV stays as it is
+- VPN and proxy for the browser only: OpenVPN (the `.ovpn` comes from your phone), SOCKS5 or HTTP
+- Works with the TV remote too: cursor, page menu and every setting
+- English and Russian: follows the TV, or pick one in Settings
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/tv-video.jpg" alt="Найденное видео"></td>
-    <td><img src="docs/screenshots/tv-player.jpg" alt="Плеер"></td>
+    <td><img src="docs/screenshots/tv-video.jpg" alt="Video found"></td>
+    <td><img src="docs/screenshots/tv-player.jpg" alt="Player"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Нашёл видео и предлагает открыть его на весь экран</sub></td>
-    <td align="center"><sub>Свой плеер с перемоткой и скоростью</sub></td>
+    <td align="center"><sub>Spots a video and offers full screen</sub></td>
+    <td align="center"><sub>Its own player, with a timeline and speed</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/tv-menu.jpg" alt="Меню страницы"></td>
-    <td><img src="docs/screenshots/tv-settings.jpg" alt="Настройки"></td>
+    <td><img src="docs/screenshots/tv-menu.jpg" alt="Page menu"></td>
+    <td><img src="docs/screenshots/tv-settings.jpg" alt="Settings"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Меню страницы — кнопка «Меню» на пульте</sub></td>
-    <td align="center"><sub>Настройки прямо на телевизоре</sub></td>
+    <td align="center"><sub>Page menu, on the remote's Menu button</sub></td>
+    <td align="center"><sub>Settings right on the TV</sub></td>
   </tr>
 </table>
 
 <p align="center">
-  <img src="docs/screenshots/phone-remote.png" width="240" alt="Пульт">&nbsp;&nbsp;
-  <img src="docs/screenshots/phone-media.png" width="240" alt="Медиапульт">&nbsp;&nbsp;
-  <img src="docs/screenshots/phone-favorites.png" width="240" alt="Избранное">
+  <img src="docs/screenshots/phone-remote.png" width="240" alt="Remote">&nbsp;&nbsp;
+  <img src="docs/screenshots/phone-media.png" width="240" alt="Media remote">&nbsp;&nbsp;
+  <img src="docs/screenshots/phone-favorites.png" width="240" alt="Favorites">
   <br>
-  <sub>Пульт · медиапульт · избранное на телефоне</sub>
+  <sub>Remote · media remote · favorites on the phone</sub>
 </p>
 
-## Установка
+## Building
 
-Понадобятся Android Studio, NDK 30.0.14904198 и `swig` (`brew install swig`).
+Android Studio, NDK 30.0.14904198 and `swig` (`brew install swig`).
 
 ```bash
 git clone --recursive https://github.com/SindiSekkas/Divan.git && cd Divan
@@ -59,8 +57,8 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Запустите divan на телевизоре и наведите камеру телефона на QR-код.
+Start divan on the TV and point your phone's camera at the QR code.
 
-## Лицензия
+## License
 
-GPLv2, потому что внутри [OpenVPN for Android](https://github.com/schwabe/ics-openvpn). Шрифты Manrope и Unbounded — SIL Open Font License.
+GPLv2, because it includes [OpenVPN for Android](https://github.com/schwabe/ics-openvpn). The Manrope, Unbounded and JetBrains Mono fonts are under the SIL Open Font License.
