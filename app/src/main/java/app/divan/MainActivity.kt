@@ -1,5 +1,6 @@
 package app.divan
 
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -9,6 +10,9 @@ import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.net.VpnService
 import android.os.Build
@@ -34,7 +38,6 @@ import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.TextView
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.ProxyConfig
@@ -87,16 +90,13 @@ private val PHONE_KEYS = mapOf(
     "right" to KeyEvent.KEYCODE_DPAD_RIGHT, "ok" to OK, "back" to BACK, "menu" to MENU,
 )
 
+private const val LANG_MS = 300L // the language change: dissolve out, then form back in
+
 private fun isDivan(url: String?) = url != null && (url == HOME || url.startsWith(SETTINGS))
 /** Back/forward entries of divan's own pages show their data: URL, not the base URL they were loaded with. */
 private fun ownEntry(url: String?) = url == null || url.startsWith("data:") || isDivan(url)
 
 class MainActivity : Activity() {
-    private companion object {
-        /** The screen as it was when the language changed, small; the recreated activity shows it stretched. */
-        var langShot: Bitmap? = null
-    }
-
     private val main = Handler(Looper.getMainLooper())
     private lateinit var store: Store
     private val prefs: SharedPreferences get() = store.prefs
@@ -151,7 +151,7 @@ class MainActivity : Activity() {
     private var settingsFromHome = false
     private var langChanged = false
     private var langFocus: String? = null // the page's language row to focus after a language change
-    private var cover: View? = null // the blurred old screen while a language change restarts the activity
+    private var dissolved = false // after a language change the page is hidden until it can form back in
     private var lastThumb: JSONObject? = null
     private var qrCache: Pair<String, JSONObject>? = null
     private var okDown = false
@@ -226,12 +226,13 @@ class MainActivity : Activity() {
         root.addView(menu, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(cursor, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(toast, at(Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(20f) })
+        window.setBackgroundDrawable(ColorDrawable(Color.parseColor("#0D0E10"))) // the pages' background, between two of them
         setContentView(root)
-        langShot?.let { // a language change: the old screen, blurred, stays up until the new page is drawn
-            cover = ImageView(this).apply { setImageBitmap(it); scaleType = ImageView.ScaleType.FIT_XY }
-            root.addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            langShot = null
-            main.postDelayed(::uncover, 3000) // even if the page never says it's drawn
+        if (state?.getString("langFrom") != null) { // a language change: the page stays hidden until formIn
+            dissolved = true
+            web.alpha = 0f
+            if (Build.VERSION.SDK_INT >= 31) web.setRenderEffect(RenderEffect.createBlurEffect(langBlur, langBlur, Shader.TileMode.CLAMP))
+            main.postDelayed(::formIn, 3000) // even if the page never says it's drawn
         }
         setupWeb()
         applyNet()
@@ -326,7 +327,7 @@ class MainActivity : Activity() {
             }
 
             override fun onPageFinished(v: WebView, url: String) {
-                if (isDivan(url)) { setState(first = true); uncover() } else {
+                if (isDivan(url)) { setState(first = true); formIn() } else {
                     pageSeen(url, v.title)
                     pageLoaded(url)
                 }
@@ -367,24 +368,38 @@ class MainActivity : Activity() {
     private fun asset(name: String) = assets.open(name).bufferedReader().use { it.readText() }
 
     /**
-     * Another language: every native label and divan's pages are drawn anew by recreating the activity. So that the
-     * text doesn't jump, the page blurs first, a blurred picture of it covers the restart, and the new page fades in.
+     * Another language: every native label and divan's pages are drawn anew by recreating the activity. So that no
+     * text visibly swaps or jumps, the page dissolves into its background (fade, plus blur on Android 12+), the
+     * restart happens on the empty background, and the new page forms back in (formIn). Native view animation, not
+     * CSS: a WebView may skip the frames of a whole-page CSS blur and just cut to the end.
      */
     private fun changeLanguage() {
-        web.evaluateJavascript("document.body.classList.add('blur')", null)
-        main.postDelayed({
-            // a 1/6 picture, stretched back up, is the blur itself
-            langShot = Bitmap.createBitmap(maxOf(1, root.width / 6), maxOf(1, root.height / 6), Bitmap.Config.ARGB_8888)
-                .also { Canvas(it).apply { scale(1 / 6f, 1 / 6f) }.let(root::draw) }
-            langChanged = true
-            recreate()
-        }, 250)
+        blurWeb(0f, langBlur)
+        web.animate().alpha(0f).setDuration(LANG_MS).withEndAction { langChanged = true; recreate() }
     }
 
-    private fun uncover() {
-        val v = cover ?: return
-        cover = null
-        v.animate().alpha(0f).setStartDelay(120).setDuration(350).withEndAction { root.removeView(v) }
+    /** After a language change: the new page, laid out but hidden, goes from blurred and see-through to sharp. */
+    private fun formIn() {
+        if (!dissolved) return
+        dissolved = false
+        web.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
+            override fun onComplete(requestId: Long) {
+                web.animate().alpha(1f).setDuration(LANG_MS)
+                blurWeb(langBlur, 0f)
+            }
+        })
+    }
+
+    private val langBlur get() = 12 * resources.displayMetrics.density
+
+    private fun blurWeb(from: Float, to: Float) {
+        if (Build.VERSION.SDK_INT < 31) return // older TVs only fade
+        ValueAnimator.ofFloat(from, to).setDuration(LANG_MS).apply {
+            addUpdateListener {
+                val r = it.animatedValue as Float
+                web.setRenderEffect(if (r < 0.5f) null else RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP))
+            }
+        }.start()
     }
 
     // --- phone messages (and the trusted ones from divan's own pages) -----------------------------------------
