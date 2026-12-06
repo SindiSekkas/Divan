@@ -392,7 +392,12 @@ function segRow(key, title, sub, opts, tight) {
     seg.append(o);
   }
   const at = () => opts.findIndex(o => o[0] === cur(key));
-  const r = row('s-' + key, title, sub, seg, () => set(key, opts[(at() + 1) % opts.length][0]), 'sg');
+  // OK on the remote takes the next option; a click or tap on an option takes that one
+  const r = row('s-' + key, title, sub, seg, e => {
+    const j = [...seg.children].indexOf(e.target.closest('[role=radio]'));
+    const id = opts[j >= 0 ? j : (at() + 1) % opts.length][0];
+    if (id !== cur(key)) set(key, id);
+  }, 'sg');
   r.onKey = ([dx]) => {
     const j = at() + dx;
     if (!dx || j < 0 || j >= opts.length) return false; // at the ends the arrow moves focus as usual

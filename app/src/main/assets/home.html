@@ -934,10 +934,14 @@ $('#tNext').onclick = () => { tut++; render(); };
 $('#tGo').onclick = endTut;
 $('#tAgain').onclick = () => { tut = 1; render(); };
 
-// The welcome card's choices: OK takes the next option, left/right pick one.
+// The welcome card's choices: OK takes the next option, left/right pick one, a click or tap takes the one clicked.
 for (const [box, key, opts] of [['#wSearch', 'search', SEARCH], ['#wLang', 'lang', LANGS]]) {
   const at = () => opts.findIndex(o => o[0] === ((S.settings || {})[key] || opts[0][0]));
-  $(box).onclick = () => set(key, opts[(at() + 1) % opts.length][0]);
+  $(box).onclick = e => {
+    const j = [...$(box).children].indexOf(e.target.closest('[role=radio]'));
+    const id = opts[j >= 0 ? j : (at() + 1) % opts.length][0];
+    if (id !== ((S.settings || {})[key] || opts[0][0])) set(key, id);
+  };
   $(box).onKey = ([dx]) => {
     const j = at() + dx;
     if (!dx || j < 0 || j >= opts.length) return false; // at the ends the arrow moves focus as usual
