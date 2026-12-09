@@ -37,8 +37,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir -p release_assets
-          gh release download "$TAG_NAME" --dir release_assets --pattern "*.apk"
+          gh release download "$TAG_NAME" --pattern "*.apk"
 
       - name: VirusTotal Scan
         if: ${{ env.HAS_VT_KEY == 'true' }}
@@ -46,12 +45,13 @@ jobs:
         uses: crazy-max/ghaction-virustotal@936d8c5c00afe97d3d9a1af26d017cfdf26800a2 # v5.0.0
         with:
           vt_api_key: ${{ secrets.VIRUS_TOTAL_API_KEY }}
+          # On a release event the action matches this against the release's asset names, otherwise against local files
           files: |
-            release_assets/*.apk
+            *.apk
           request_rate: 4
 
       - name: Generate Report
-        if: steps.vt.outcome == 'success'
+        if: steps.vt.outputs.analysis != ''
         env:
           VT_API_KEY: ${{ secrets.VIRUS_TOTAL_API_KEY }}
         run: |
@@ -61,7 +61,7 @@ jobs:
           echo "| Build Variant | Detections | Detailed Report |" >> vt_report.txt
           echo "| :--- | :--- | :--- |" >> vt_report.txt
           
-          for file in release_assets/*.apk; do
+          for file in *.apk; do
             [ -e "$file" ] || continue
             filename=$(basename "$file")
             sha256=$(sha256sum "$file" | awk '{print $1}')
@@ -87,7 +87,7 @@ jobs:
           done
 
       - name: Update Release Notes
-        if: steps.vt.outcome == 'success'
+        if: steps.vt.outputs.analysis != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
