@@ -45,9 +45,8 @@ jobs:
         uses: crazy-max/ghaction-virustotal@936d8c5c00afe97d3d9a1af26d017cfdf26800a2 # v5.0.0
         with:
           vt_api_key: ${{ secrets.VIRUS_TOTAL_API_KEY }}
-          # On a release event the action matches this against the release's asset names, otherwise against local files
-          files: |
-            *.apk
+          # On a release event the action matches asset names with a regex (a glob like *.apk throws), otherwise local files with a glob
+          files: ${{ github.event_name == 'release' && '\.apk$' || '*.apk' }}
           request_rate: 4
 
       - name: Generate Report
