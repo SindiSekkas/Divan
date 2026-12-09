@@ -19,8 +19,8 @@ android {
         applicationId = "app.divan"
         minSdk = 28
         targetSdk = 37
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.4.1"
         buildConfigField("String", "UPDATE_URL", "\"https://github.com/SindiSekkas/Divan/releases/latest/download/divan.json\"")
     }
 

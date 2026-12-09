@@ -1,5 +1,8 @@
+import javax.inject.Inject
+
 // Thin library wrapper around OpenVPN for Android (vpn/ics-openvpn, GPLv2) so divan can carry its own VPN.
-// Builds the "skeleton" (no UI) sources and the native OpenVPN straight from the submodule; nothing there is modified.
+// Builds the "skeleton" (no UI) sources and the native OpenVPN from the submodule, which stays untouched: the one
+// change divan needs is made in a copy of the sources (IcsSources below).
 plugins {
     id("com.android.library")
 }
@@ -34,9 +37,7 @@ android {
     sourceSets {
         getByName("main") {
             manifest.srcFile("src/main/AndroidManifest.xml")
-            java.directories.add("$ics/src/main/java")
-            java.directories.add("$ics/src/skeleton/java")
-            kotlin.directories.add("$ics/src/main/java") // AppCustomControl.kt lives among the Java sources
+            java.directories.add("$ics/src/skeleton/java") // src/main/java comes patched, from IcsSources
             aidl.directories.add("$ics/src/main/aidl")
             res.directories.add("$ics/src/main/res")
             res.directories.add("$ics/src/skeleton/res")
@@ -55,8 +56,39 @@ abstract class GenerateSwigTask : Exec() {
     abstract val outputDir: DirectoryProperty
 }
 
+// OpenVPN's own sources, with one change: on a TV OpenVPNService pops up a toast for every step of connecting
+// ("Connecting", "Authenticating"...), over any app on screen, even while divan is closed. divan says how its VPN is
+// doing itself, so those toasts go.
+abstract class IcsSources : DefaultTask() {
+    @get:InputDirectory
+    abstract val src: DirectoryProperty
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+    @get:Inject
+    abstract val fs: FileSystemOperations
+
+    @TaskAction
+    fun copy() {
+        val toast = "if (runningOnAndroidTV() && !(priority < 0))"
+        val none = "if (false) // divan: no toasts on a TV"
+        fs.sync {
+            from(src)
+            into(outputDir)
+            filesMatching("de/blinkt/openvpn/core/OpenVPNService.java") { filter { it.replace(toast, none) } }
+        }
+        check(none in outputDir.file("de/blinkt/openvpn/core/OpenVPNService.java").get().asFile.readText()) {
+            "OpenVPNService.java no longer has `$toast`: find where it shows its TV toasts now"
+        }
+    }
+}
+
 androidComponents {
     onVariants(selector().all()) { variant ->
+        val sources = tasks.register<IcsSources>("icsSources${variant.name.replaceFirstChar { it.uppercase() }}") {
+            src.set(File(ics, "src/main/java"))
+        }
+        variant.sources.java?.addGeneratedSourceDirectory(sources, IcsSources::outputDir)
+        variant.sources.kotlin?.addGeneratedSourceDirectory(sources, IcsSources::outputDir) // AppCustomControl.kt is there too
         val base = layout.buildDirectory.dir("generated/source/ovpn3swig/${variant.name}")
         val genDir = base.get().asFile.resolve("net/openvpn/ovpn3")
         val ovpn3 = "$ics/src/main/cpp/openvpn3"
