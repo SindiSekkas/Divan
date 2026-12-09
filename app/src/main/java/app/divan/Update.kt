@@ -12,6 +12,7 @@ import androidx.core.content.FileProvider
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
@@ -34,9 +35,46 @@ fun parseRelease(json: String?): Release? = runCatching {
 fun offered(r: Release?, current: Int, laterCode: Int, laterAt: Long, now: Long) =
     r != null && r.code > current && !(r.code == laterCode && now - laterAt < DAY)
 
+const val APK_MIME = "application/vnd.android.package-archive"
+
 private fun get(url: String) = (URL(url).openConnection() as HttpURLConnection).apply { // follows redirects
     connectTimeout = 10_000
     readTimeout = 20_000
+}
+
+/** Writes the response into [file]. [progress] hears each new whole percent, when the size is known. */
+fun HttpURLConnection.saveTo(file: File, progress: (Int) -> Unit) {
+    if (responseCode !in 200..299) throw IOException("HTTP $responseCode") // a redirect it won't follow (http → https)
+    val total = contentLengthLong
+    inputStream.use { inp ->
+        file.outputStream().use { out ->
+            val buf = ByteArray(65_536)
+            var done = 0L
+            var shown = 0
+            while (true) {
+                val n = inp.read(buf)
+                if (n < 0) break
+                out.write(buf, 0, n)
+                done += n
+                val p = if (total > 0) (done * 100 / total).toInt() else 0
+                if (p != shown) { shown = p; progress(p) }
+            }
+        }
+    }
+}
+
+/** Hands [apk] to the system installer. false: divan may not install apps yet, so Android's switch for that opens. */
+fun Activity.installApk(apk: File): Boolean {
+    if (!packageManager.canRequestPackageInstalls()) {
+        // a system toast: it shows over the settings screen, where the reason is needed
+        Toast.makeText(this, R.string.install_allow, Toast.LENGTH_LONG).show()
+        runCatching { startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) }
+        return false
+    }
+    startActivity(Intent(Intent.ACTION_VIEW)
+        .setDataAndType(FileProvider.getUriForFile(this, "$packageName.files", apk), APK_MIME)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    return true
 }
 
 /**
@@ -89,25 +127,7 @@ class Updates(private val act: Activity, private val prefs: SharedPreferences, p
         if (ready(r)) return installNow()
         set("downloading", 0)
         thread {
-            runCatching {
-                val c = get(r.apk)
-                val total = c.contentLengthLong
-                c.inputStream.use { inp ->
-                    apk.outputStream().use { out ->
-                        val buf = ByteArray(65_536)
-                        var done = 0L
-                        var shown = 0
-                        while (true) {
-                            val n = inp.read(buf)
-                            if (n < 0) break
-                            out.write(buf, 0, n)
-                            done += n
-                            val p = if (total > 0) (done * 100 / total).toInt() else 0
-                            if (p != shown) { shown = p; main.post { set("downloading", p) } }
-                        }
-                    }
-                }
-            }
+            runCatching { get(r.apk).saveTo(apk) { p -> main.post { set("downloading", p) } } }
             main.post { if (ready(r)) installNow() else set("broken") }
         }
     }
@@ -120,19 +140,7 @@ class Updates(private val act: Activity, private val prefs: SharedPreferences, p
     private fun ready(r: Release) = act.packageManager.getPackageArchiveInfo(apk.path, 0)
         ?.let { it.packageName == act.packageName && it.longVersionCode >= r.code } == true
 
-    private fun installNow() {
-        if (!act.packageManager.canRequestPackageInstalls()) {
-            set("allow")
-            // a system toast: it shows over the settings screen, where the reason is needed
-            Toast.makeText(act, R.string.update_allow, Toast.LENGTH_LONG).show()
-            runCatching { act.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + act.packageName))) }
-            return
-        }
-        set("")
-        act.startActivity(Intent(Intent.ACTION_VIEW)
-            .setDataAndType(FileProvider.getUriForFile(act, act.packageName + ".files", apk), "application/vnd.android.package-archive")
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-    }
+    private fun installNow() = set(if (act.installApk(apk)) "" else "allow")
 
     // ponytail: the state lives with the activity, so a language change mid-download drops the progress;
     // the APK still lands in the cache and the next Update installs it from there.

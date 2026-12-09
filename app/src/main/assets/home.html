@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=1920">
 <title>divan</title>
 <style> /* fonts come from divan itself (MainActivity.FONTS), so pages don't wait for the network */
@@ -87,6 +88,7 @@ button.opt:focus{background:#202328;outline-offset:4px}
 .chip:focus,.chip[aria-expanded=true]{background:#202328;outline:4px solid var(--acc);outline-offset:6px}
 .dot{width:12px;height:12px;flex:none;border-radius:6px;background:var(--acc)}
 .dot.off{background:#5E636B}
+.dot.bad{background:#FF8A5C}
 #gear{width:56px;height:56px;border-radius:28px;background:#17191C;display:grid;place-items:center}
 #gear:focus{background:#202328}
 .clock{margin-left:20px;font-size:36px;font-weight:400;font-variant-numeric:tabular-nums}
@@ -151,6 +153,11 @@ body.popped #go>:not(.top){opacity:.35}
 .radio b{font-size:23px}
 .radio small{font-size:17px;line-height:1.3}
 .radio em{font-style:normal;font-size:17px;font-weight:600;color:var(--acc)}
+.radio .cc{width:48px;height:48px;flex:none;border-radius:14px;background:#2A2D33;display:grid;place-items:center;font:500 16px Unbounded,sans-serif}
+.radio .file{margin-left:10px;font-size:17px;font-weight:400;color:#8C919A}
+.radio .tx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.radio .good{color:var(--acc)}
+.radio .bad{color:#FF8A5C}
 .status{display:flex;align-items:center;gap:12px;font-size:19px;color:#A3A7AE}
 .status i{width:26px;height:26px;flex:none;border-radius:13px;background:var(--acc);color:#0D0E10;display:grid;place-items:center;font-style:normal;font-size:16px;font-weight:700}
 .status.bad i{background:#FF8A5C}
@@ -484,6 +491,14 @@ body.popped #go>:not(.top){opacity:.35}
   <span class="hint">OK to select · Back to close</span>
 </section>
 
+<section class="pop" id="pop-vpn" aria-label="VPN" style="gap:22px" hidden>
+  <div class="ph"><h2 class="pt">VPN</h2></div>
+  <div class="status" id="vpnState" role="status"></div>
+  <div class="radios" id="vpnList" role="radiogroup" aria-label="VPN"></div>
+  <span class="hint">To add a VPN, upload its .ovpn file from your phone</span>
+  <span class="hint">OK to select · Back to close</span>
+</section>
+
 <section class="pop" id="pop-update" aria-label="Update" hidden>
   <div class="ph"><h2 class="pt" id="upTitle"></h2><p>What's new</p></div>
   <ul class="chg" id="upList"></ul>
@@ -502,9 +517,11 @@ body.popped #go>:not(.top){opacity:.35}
   <span class="hint">or tap ★ on your phone</span>
 </section>
 
+<script src="vpn.js"></script>
 <script>
 // The page is in English; RU has the Russian for each of its strings, keyed by the English. divan sends the TV's language in the state.
 const RU = {
+  ...VPN_RU,
   'TV remote': 'Пульт телевизора',
   'Arrows move the cursor and scroll at the screen edge': 'Стрелки — курсор, у края экрана — прокрутка',
   'Click where the cursor is': 'Клик там, где курсор',
@@ -557,6 +574,7 @@ const RU = {
   'Favorites': 'Избранное',
   'Continue': 'Продолжить',
   'Back to skip the tutorial': 'Назад — пропустить обучение',
+  'To add a VPN, upload its .ovpn file from your phone': 'Новый VPN добавляется с телефона: загрузите файл .ovpn',
   'TUTORIAL COMPLETE': 'ОБУЧЕНИЕ ПРОЙДЕНО',
   'STEP 1 OF 3 · NAVIGATION': 'ШАГ 1 ИЗ 3 · НАВИГАЦИЯ',
   'Getting around websites': 'Как ходить по\u00a0сайтам',
@@ -722,6 +740,7 @@ function mode() {
 }
 function scope() { return pop ? $('#pop-' + pop) : $('#' + mode()); }
 function first() {
+  if (pop === 'vpn') return $('#vpnList [aria-checked=true]') || $('#vpnList button');
   if (pop === 'dns') return $('#dnsList [aria-checked=true]') || $('#dnsList button');
   if (pop) return $('#pop-' + pop).querySelector('input, button');
   return { welcome: $('#wStart'), pair: $('#noPhone'), go: $('#tiles button'), tut: tut > 3 ? $('#tGo') : $('#tNext') }[mode()];
@@ -764,13 +783,14 @@ function dot(on) { return el('span', on ? 'dot' : 'dot off'); }
 function render(want) {
   const k = want || document.activeElement?.dataset?.k;
   const m = mode(), up = S.update || {};
-  if (m !== 'go' || (pop === 'update' && !up.version)) pop = ''; // no update popover once there's nothing to offer
+  const vpn = S.vpn || {}, vpns = vpn.list || [];
+  if (m !== 'go' || (pop === 'update' && !up.version) || (pop === 'vpn' && !vpns.length)) pop = ''; // no update popover once there's nothing to offer
   for (const id of ['welcome', 'pair', 'go', 'tut']) $('#' + id).hidden = id !== m;
   $$('#tut [data-step]').forEach(s => s.hidden = +s.dataset.step !== tut);
   $('#tFoot').hidden = $('#tHint').hidden = tut > 3;
   $('#tDone').hidden = tut <= 3;
   $$('.prog>span').forEach((p, i) => { p.classList.toggle('on', i < tut); p.classList.toggle('cur', i === tut - 1); });
-  for (const id of ['phones', 'dns', 'add', 'update']) $('#pop-' + id).hidden = pop !== id;
+  for (const id of ['phones', 'dns', 'vpn', 'add', 'update']) $('#pop-' + id).hidden = pop !== id;
   document.body.classList.toggle('popped', !!pop);
 
   const url = (S.phoneUrl || '').replace(/^https?:\/\//, '') || tr('no network');
@@ -798,7 +818,15 @@ function render(want) {
     chip('c-dns', 'DNS · ' + (S.dns?.name || tr('System default')), icon('shield'), e => openPop('dns', e.currentTarget)),
   ];
   const net = () => send({ t: 'ui', a: 'settings', section: 'network' });
-  if (S.vpn?.on) chips.push(chip('c-vpn', 'VPN', dot(true), net));
+  if (vpns.length) {
+    const d = dot(vpn.phase === 'ok');
+    if (vpnFail(vpn)) d.className = 'dot bad';
+    chips.push(chip('c-vpn', vpn.phase === 'off' ? 'VPN' : 'VPN · ' + vpnName(vpnCur(vpn)), d, e => {
+      send({ t: 'vpnping' });
+      openPop('vpn', e.currentTarget);
+    }));
+    chips.at(-1).setAttribute('aria-expanded', pop === 'vpn');
+  }
   if (S.proxy?.on) chips.push(chip('c-proxy', tr('Proxy'), dot(true), net));
   if (up.version && (up.offer || pop === 'update')) { // stays while its popover is open, even after "Later"
     chips.push(chip('c-update', tr('Update {0}', up.version), dot(true), e => openPop('update', e.currentTarget)));
@@ -854,7 +882,7 @@ function render(want) {
     const n = note(r);
     t.append(el('b', null, r.t || h), el('small', null, n ? h + ' · ' + n : h));
     b.append(th, t);
-    b.onclick = () => send({ t: 'open', u: r.u });
+    b.onclick = () => send({ t: 'open', u: r.u, resume: true });
     return b;
   }));
 
@@ -894,6 +922,15 @@ function render(want) {
     const i = el('i', null, st.wait || st.ok ? '' : '!');
     if (st.ok && !st.wait) i.append(icon('check'));
     box.replaceChildren(i, document.createTextNode(st.text || ''));
+  }
+
+  // VPN popover
+  if (vpns.length) {
+    const ok = vpn.phase === 'ok', fail = vpnFail(vpn), head = vpnHead(vpn), i = el('i', null, fail ? '!' : '');
+    if (ok) i.append(icon('check'));
+    $('#vpnState').className = 'status' + (ok ? '' : fail ? ' bad' : ' wait');
+    $('#vpnState').replaceChildren(i, document.createTextNode(ok ? head[1] : fail ? head[1] : head[0]));
+    $('#vpnList').replaceChildren(...vpnRadios(vpn, ''));
   }
 
   // update popover: the new version, its changes, then the download

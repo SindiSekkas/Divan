@@ -124,6 +124,14 @@
   };
   if (TOP) {
     post({ t: 'top', host: location.hostname });
+    // A page that paints no background of its own (and has no dark scheme) expects a browser's white under it,
+    // not divan's ink. Told once its styles are in, and again when everything's loaded.
+    const bare = () => {
+      const clear = el => { const s = el && getComputedStyle(el); return !s || (s.backgroundImage === 'none' && /, 0\)$/.test(s.backgroundColor)); };
+      post({ t: 'bare', on: clear(document.documentElement) && clear(document.body) && !/dark/.test(getComputedStyle(document.documentElement).colorScheme) });
+    };
+    document.addEventListener('DOMContentLoaded', bare);
+    addEventListener('load', bare);
     let timer = 0, last = null;
     document.addEventListener('scroll', e => {
       const t = e.target;
@@ -140,8 +148,15 @@
   divan.onmessage = ev => {
     const m = JSON.parse(ev.data);
     if (m.c === 'text') { document.execCommand('insertText', false, m.s); return; }
+    if (m.c === 'cue') { // subtitle size: the video's own text tracks, at m.z times their usual size
+      let s = document.getElementById('divan-cue');
+      if (!s) { s = document.createElement('style'); s.id = 'divan-cue'; (document.head || document.documentElement).appendChild(s); }
+      s.textContent = m.z === 1 ? '' : 'video::cue{font-size:' + Math.round(m.z * 100) + '%!important}';
+      return;
+    }
     if (m.c === 'zoom') { zoom = m.z === 1 ? '' : String(m.z); document.documentElement.style.zoom = zoom; return; }
     if (m.c === 'scroll') { scroller().scrollBy({ top: m.d * innerHeight, behavior: 'smooth' }); return; }
+    if (m.c === 'scrollTo') { const el = scroller(); el.scrollTo({ top: m.f * (el.scrollHeight - el.clientHeight) }); return; }
     const v = cur;
     if (!v) return;
     if (m.c === 'toggle') v.paused ? v.play() : v.pause();

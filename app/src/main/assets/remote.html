@@ -25,7 +25,7 @@ h1{margin:0;flex:1;font-size:18px;font-weight:700}
 .tv,.icon{width:44px;height:44px;flex:none;border-radius:22px;background:#17191C;display:grid;place-items:center;color:#F2F2EE}
 .tv{border-radius:14px}
 .who{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.who b{font-size:17px}
+.who b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who small{display:flex;align-items:center;gap:6px;font-size:13px;color:#8C919A}
 .who small span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .led{width:8px;height:8px;flex:none;border-radius:4px;background:#5E636B}
@@ -188,7 +188,6 @@ h3{margin:24px 0 0;font-size:12px;font-weight:700;color:#8C919A;text-transform:u
 .res.good:before,.res.bad:before{content:'✓';width:32px;height:32px;flex:none;border-radius:16px;background:#D7FF3F;color:#0D0E10;display:grid;place-items:center;font-weight:800}
 .res.bad:before{content:'!';background:#FF8A5C}
 .vstat{padding:14px 16px;border-radius:16px;background:#141518;display:flex;align-items:center;gap:12px;font-size:14px}
-.filebtn{height:48px;border-radius:24px;border:1.5px dashed #2F3238;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px}
 .set{min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .set>span{display:flex;flex-direction:column;gap:2px}
 .set b{font-size:15px;font-weight:600}
@@ -198,6 +197,55 @@ h3{margin:24px 0 0;font-size:12px;font-weight:700;color:#8C919A;text-transform:u
 .sw[aria-checked=true]:after{left:24px;background:#0D0E10}
 .stack .seg{margin-top:0}
 .seglab{margin-top:6px;font-size:13px;font-weight:600;color:#8C919A}
+
+/* VPN */
+#vpnPill{height:44px;flex:none;padding:0 16px 0 14px;border-radius:22px;background:#17191C;display:flex;align-items:center;gap:9px;font-size:14px;font-weight:700}
+#vpnPill .led{width:10px;height:10px;border-radius:5px}
+.led.bad{background:#FF8A5C}
+.led.busy{background:#F2F2EE}
+.sw.wait[aria-checked=true]{background:#F2F2EE}
+.vcard{margin-top:16px;flex:none;padding:18px;border-radius:22px;background:#141518;display:flex;flex-direction:column;gap:18px}
+.vtop{display:flex;align-items:center;gap:14px}
+.vtop .two{gap:3px}
+.vtop .two b{font-size:20px;font-weight:700;line-height:1.2;white-space:normal}
+.vtop .two small{font-size:14px;line-height:1.35;color:#A3A7AE}
+.vbadge{width:48px;height:48px;flex:none;border-radius:24px;background:#202328;display:grid;place-items:center}
+.vcard.good .vbadge{background:#D7FF3F;color:#0D0E10}
+.vcard.bad .vbadge{background:#FF8A5C;color:#0D0E10}
+.vcard.busy .vbadge svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.vsteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:12px;font-weight:600;color:#8C919A}
+.vsteps span:before{content:'';display:block;height:4px;margin-bottom:7px;border-radius:2px;background:#2A2D33}
+.vsteps .now:before{background:#8C919A}
+.vsteps .done{color:#F2F2EE}
+.vsteps .done:before{background:#F2F2EE}
+.vcard.good .vsteps .done:before{background:#D7FF3F}
+.vsteps .fail{color:#FF8A5C}
+.vsteps .fail:before{background:#FF8A5C}
+.vacts{display:flex;gap:8px}
+.vacts .btn{padding:0 16px}
+.vacts .btn:first-child{flex:1;min-width:0;background:#F2F2EE}
+.vpnlist{gap:6px;flex:0 1 auto;min-height:134px;overflow-y:auto}
+.vpnlist:empty{display:none}
+.vpnitem{flex:none;border-radius:18px;border:2px solid #141518;background:#141518;display:flex;align-items:center}
+.vpnitem.sel{border-color:#5E636B;background:#1B1D21}
+.vpnitem.sel.good{border-color:#D7FF3F}
+.vpnitem.sel.bad{border-color:#FF8A5C}
+.vpnitem>button:first-child{flex:1;min-width:0;height:60px;padding-left:10px;background:none;text-align:left;display:flex;align-items:center;gap:12px}
+.vpnitem .cc{width:40px;height:40px;flex:none;border-radius:12px;background:#202328;display:grid;place-items:center;font:500 13px Unbounded,sans-serif}
+.vpnitem .tx{min-width:0;display:flex;flex-direction:column;gap:3px}
+.vpnitem b,.vpnitem small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vpnitem b{font-size:15px;font-weight:600}
+.vpnitem .file{margin-left:8px;font-size:13px;font-weight:400;color:#8C919A}
+.vpnitem small{font-size:13px;color:#8C919A}
+.vpnitem small.good{color:#D7FF3F}
+.vpnitem small.bad{color:#FF8A5C}
+.vpnitem .ib{width:44px;height:44px;margin-right:4px}
+.sheet{position:fixed;inset:0;background:rgba(13,14,16,.76);display:flex;align-items:flex-end}
+.sheet>div{width:100%;padding:26px 20px calc(28px + env(safe-area-inset-bottom));border-radius:32px 32px 0 0;background:#17191C;border-top:1px solid #2A2D33;display:flex;flex-direction:column;gap:16px}
+.sheet label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#A3A7AE}
+.sheet .inp{flex:none;height:52px;border-color:#2A2D33;background:#0D0E10;font-size:16px}
+.sheet .big{margin-top:4px}
 
 /* pairing */
 #pair{justify-content:center;gap:20px}
@@ -232,6 +280,7 @@ h3{margin:24px 0 0;font-size:12px;font-weight:700;color:#8C919A;text-transform:u
       <b id="name">TV</b>
       <small><span class="led"></span><span id="status">Connecting…</span></small>
     </span>
+    <button id="vpnPill" type="button"><span class="led"></span>VPN</button>
     <button class="icon" id="gear" type="button" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></button>
   </header>
 
@@ -407,6 +456,42 @@ h3{margin:24px 0 0;font-size:12px;font-weight:700;color:#8C919A;text-transform:u
   </div>
 </section>
 
+<section id="vpn" class="screen sub hidden">
+  <header>
+    <button class="icon back" type="button" aria-label="Back to the remote"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+    <h1>VPN</h1>
+    <button type="button" class="sw" id="vpnSw" role="switch" aria-checked="false" aria-label="VPN"></button>
+  </header>
+
+  <div class="vcard" id="vpnCard">
+    <div class="vtop" role="status"><span class="vbadge" id="vpnBadge"></span><span class="two"><b id="vpnTitle"></b><small id="vpnSub"></small></span></div>
+    <div class="vsteps" id="vpnSteps"><span>Server</span><span>Tunnel</span><span>Websites</span></div>
+    <div class="vacts" id="vpnActs"><button type="button" class="btn" id="vpnBack"></button><button type="button" class="btn dim" id="vpnRetry"></button></div>
+  </div>
+
+  <span class="listhead" id="vpnHead"><span>My VPNs</span><span>tap to turn on</span></span>
+  <ul class="list vpnlist" id="vpnList"></ul>
+  <p class="empty" id="vpnEmpty" style="margin-top:16px">Upload an .ovpn file from your VPN service. Only the browser goes through the VPN. The first time, the TV asks for permission: confirm it with the remote.</p>
+  <div id="vpnRes" class="res" role="status" style="margin-top:12px"></div>
+  <div class="spacer" style="flex-basis:16px"></div>
+  <label class="big" for="ovpnFile" style="margin-top:0;cursor:pointer">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+    <span>Upload an .ovpn and turn it on</span>
+  </label>
+  <input id="ovpnFile" type="file" accept=".ovpn,.conf,application/x-openvpn-profile,text/plain" class="hidden">
+
+  <form class="sheet hidden" id="vpnLogin" role="dialog" aria-label="Username and password">
+    <div>
+      <h1>Username and password</h1>
+      <p class="hint">They usually come with the file: <span id="vpnLoginFor"></span></p>
+      <label>Username<input id="vpnUser" class="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label>Password<input id="vpnPass" class="inp" type="password" autocomplete="off"></label>
+      <button class="big" type="submit">Turn on</button>
+      <button class="btn" type="button" id="vpnCancel" style="background:none;color:#A3A7AE">Cancel</button>
+    </div>
+  </form>
+</section>
+
 <section id="settings" class="screen sub hidden">
   <header>
     <button class="icon back" type="button" aria-label="Back to the remote"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
@@ -435,17 +520,6 @@ h3{margin:24px 0 0;font-size:12px;font-weight:700;color:#8C919A;text-transform:u
     <button id="proxyOff" class="btn dim" type="button">Turn off proxy</button>
     <div id="proxyRes" class="res" role="status"></div>
 
-    <h3>VPN · OpenVPN</h3>
-    <p class="hint">Only the browser goes through the VPN. The first time, the TV asks for permission. Confirm it with the remote.</p>
-    <div class="vstat"><span class="led" id="vpnLed"></span><span id="vpnStatus">No profile uploaded</span></div>
-    <label class="filebtn" for="ovpnFile" id="fileLabel">Choose an .ovpn file</label>
-    <input id="ovpnFile" type="file" accept=".ovpn,.conf,application/x-openvpn-profile,text/plain" class="hidden">
-    <input id="vpnUser" class="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Username, if needed" aria-label="VPN username">
-    <input id="vpnPass" class="inp" type="password" autocomplete="off" placeholder="Password, if needed" aria-label="VPN password">
-    <button id="vpnSave" class="btn dim" type="button">Save profile</button>
-    <button id="vpnToggle" class="btn" type="button">Turn on VPN</button>
-    <div id="vpnRes" class="res" role="status"></div>
-
     <div id="browserSec" class="stack hidden" style="margin:0;padding:0">
       <h3>Browser</h3>
       <span class="seglab">Search</span>
@@ -473,10 +547,32 @@ h3{margin:24px 0 0;font-size:12px;font-weight:700;color:#8C919A;text-transform:u
   </div>
 </section>
 
+<script src="vpn.js"></script>
 <script>
 // The page is in English; RU has the Russian for each of its strings, keyed by the English. The phone's browser language picks it; English otherwise.
 const RU = {
+  ...VPN_RU,
   'divan · remote': 'divan · пульт',
+  'Server': 'Сервер',
+  'Tunnel': 'Туннель',
+  'Websites': 'Сайты',
+  'My VPNs': 'Мои VPN',
+  'tap to turn on': 'нажмите, чтобы включить',
+  'Upload an .ovpn file from your VPN service. Only the browser goes through the VPN. The first time, the TV asks for permission: confirm it with the remote.': 'Загрузите файл .ovpn от вашего VPN. Через VPN пойдёт только браузер. Первый раз телевизор спросит разрешение: подтвердите пультом.',
+  'Upload an .ovpn and turn it on': 'Загрузить .ovpn и включить',
+  'Username and password': 'Логин и пароль',
+  'They usually come with the file:': 'Обычно их дают вместе с файлом:',
+  'Username': 'Логин',
+  'Password': 'Пароль',
+  'Turn on': 'Включить',
+  'Cancel': 'Отмена',
+  'Back to {0}': 'Вернуть: {0}',
+  'Turn off the VPN': 'Выключить VPN',
+  'Try again': 'Ещё раз',
+  'Change login': 'Другой логин',
+  'Sending the file to the TV…': 'Отправляем файл на телевизор…',
+  'Remove {0}?': 'Удалить «{0}»?',
+  'the VPN doesn\'t work': 'VPN не работает',
   'Enter the code from the TV screen': 'Введите код с экрана телевизора',
   'Connect': 'Подключить',
   'TV': 'Телевизор',
@@ -567,15 +663,6 @@ const RU = {
   'Proxy address': 'Адрес прокси',
   'Check and turn on': 'Проверить и включить',
   'Turn off proxy': 'Выключить прокси',
-  'Only the browser goes through the VPN. The first time, the TV asks for permission. Confirm it with the remote.': 'Через VPN пойдёт только браузер. При первом включении телевизор спросит разрешение — подтвердите пультом.',
-  'No profile uploaded': 'Профиль не загружен',
-  'Choose an .ovpn file': 'Выбрать файл .ovpn',
-  'Username, if needed': 'Логин, если нужен',
-  'Password, if needed': 'Пароль, если нужен',
-  'VPN username': 'Логин VPN',
-  'VPN password': 'Пароль VPN',
-  'Save profile': 'Сохранить профиль',
-  'Turn on VPN': 'Включить VPN',
   'Browser': 'Браузер',
   'Search': 'Поиск',
   'TV keyboard': 'Клавиатура телевизора',
@@ -604,7 +691,6 @@ const RU = {
   'Volume {0}%': 'Громкость {0}%',
   'Quieter': 'Тише',
   'Louder': 'Громче',
-  'Turn off VPN': 'Выключить VPN',
   'on': 'включён',
   'off': 'выключен',
   'Turn on again': 'Включить снова',
@@ -613,8 +699,6 @@ const RU = {
   'phone': 'телефон',
   'Disconnect all phones? This one too. To use it again, enter the new code from the TV screen.': 'Отключить все телефоны? Этот тоже: чтобы снова управлять, введите новый код с экрана телевизора.',
   'Checking the server…': 'Проверяем сервер…',
-  'Choose an .ovpn file first': 'Сначала выберите файл .ovpn',
-  'Checking the profile…': 'Проверяем профиль…',
   'Checking the proxy…': 'Проверяем прокси…',
   'Couldn\'t open: {0}': 'Не открылось: {0}',
   'Opened on the TV': 'Открыто на телевизоре',
@@ -655,11 +739,15 @@ const ICON = {
   up: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>',
   down: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
   x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+  check: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  bang: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v8M12 18.5h.01"/></svg>',
+  spin: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg>',
+  power: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v9M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>',
   go: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8C919A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>',
 };
 const TINTS = ['#FF8A5C', '#FFB347', '#B9A3FF', '#7CB8FF', '#FF8FC7', '#D7FF3F'];
-const SCREENS = ['pair', 'app', 'link', 'fav', 'media', 'settings'];
-let ws = null, key = localStorage.divanKey || '', video = null, state = null, vpnFile = null, cur = '';
+const SCREENS = ['pair', 'app', 'link', 'fav', 'media', 'vpn', 'settings'];
+let ws = null, key = localStorage.divanKey || '', video = null, state = null, vpnFile = null, cur = ''; // vpnFile: what the login sheet is for, {name, text} or {id}
 let page = { url: '', title: '' }, favs = null, recent = [], thumb = null; // favs stays null on a TV build without favourites
 
 const hash = location.hash.match(/k=([\w-]+)/);
@@ -678,7 +766,7 @@ function connected() {
   let t = tr('Connected');
   if (state?.dns?.id && state.dns.id !== 'sys' && state.dns.name) t += ' · DNS ' + state.dns.name;
   if (state?.proxy?.on) t += ' · ' + tr('proxy');
-  if (state?.vpn?.on) t += ' · VPN';
+  if (vpnFail(state?.vpn || {})) t += ' · ' + tr("the VPN doesn't work");
   status(t, true);
 }
 function clock(s) { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; }
@@ -746,6 +834,7 @@ function onMessage(m) {
   if (t === 'recent') { recent = Array.isArray(m.list) ? m.list : []; drawRecent(); }
   if (t === 'thumb' && typeof m.data === 'string' && m.data.startsWith('data:image/')) { thumb = m; drawPage(); drawArt(); }
   if (RES[t]) res($(RES[t]), m.ok, m.text);
+  if (t === 'vpnres' && m.login && vpnFile) askLogin();
 }
 
 // --- what's on the TV: Link and Bookmark cards ---
@@ -809,7 +898,7 @@ function drawRecent() {
     b.type = 'button';
     two.append(el('b', '', r.t || host || r.u), el('small', '', host));
     b.append(mono('mono', host || r.t, host), two, icon(ICON.go));
-    b.onclick = () => openUrl(r.u);
+    b.onclick = () => openUrl(r.u, true);
     const li = el('li');
     li.append(b);
     ul.append(li);
@@ -924,12 +1013,7 @@ function onState(m) {
   for (const r of $$('input[name=dns]')) r.checked = r.value === id;
   if (id === 'custom' && !$('#dnsCustom').value) $('#dnsCustom').value = dns.url || '';
   $('#dnsCustom').classList.toggle('hidden', id !== 'custom');
-  const v = m.vpn || {};
-  $('#vpnStatus').textContent = v.has ? `${v.name} · ${v.text}` : tr('No profile uploaded');
-  $('#vpnLed').classList.toggle('on', !!v.on);
-  $('#vpnToggle').textContent = tr(v.on ? 'Turn off VPN' : 'Turn on VPN');
-  $('#vpnToggle').disabled = !v.has;
-  if (v.user && !$('#vpnUser').value) $('#vpnUser').value = v.user;
+  drawVpn(m.vpn || {});
   const p = m.proxy || {};
   $('#proxyStatus').textContent = p.label ? p.label + ' · ' + tr(p.on ? 'on' : 'off') : tr('Not set up');
   $('#proxyLed').classList.toggle('on', !!p.on);
@@ -966,18 +1050,79 @@ $('#dnsApply').onclick = () => {
   pending($('#dnsRes'), tr('Checking the server…'));
   send({ t: 'dns', id, url: $('#dnsCustom').value.trim() });
 };
+// --- VPN ---
+// How far it got, per step: d = done, n = now, f = failed
+const VPN_STEPS = { server: 'n', tunnel: 'dn', sites: 'ddn', ok: 'ddd', bad: 'ddf', dead: 'f' };
+function drawVpn(v) {
+  const list = v.list || [], p = vpnCur(v), busy = vpnBusy(v), fail = vpnFail(v), ok = v.phase === 'ok', on = busy || fail || ok;
+  $('#vpnPill .led').className = 'led' + (ok ? ' on' : fail ? ' bad' : busy ? ' busy' : '');
+  $('#vpnSw').setAttribute('aria-checked', on);
+  $('#vpnSw').classList.toggle('wait', !ok);
+  $('#vpnSw').disabled = !list.length;
+  $('#vpnCard').className = 'vcard' + (ok ? ' good' : fail ? ' bad' : busy ? ' busy' : '') + (list.length ? '' : ' hidden');
+  setIcon($('#vpnBadge'), ICON[ok ? 'check' : fail ? 'bang' : busy ? 'spin' : 'power']);
+  [$('#vpnTitle').textContent, $('#vpnSub').textContent] = vpnHead(v);
+  $$('#vpnSteps span').forEach((s, i) => s.className = { d: 'done', n: 'now', f: 'fail' }[(v.why === 'auth' ? 'df' : VPN_STEPS[v.phase] || '')[i]] || '');
+  $('#vpnActs').classList.toggle('hidden', !fail);
+  const back = list.find(x => x.id === v.back);
+  // two VPNs in one country are told apart by their files
+  $('#vpnBack').textContent = back ? tr('Back to {0}', p && vpnName(p) === vpnName(back) ? back.name : vpnName(back)) : tr('Turn off the VPN');
+  $('#vpnBack').onclick = () => send(back ? { t: 'vpn', on: true, id: back.id } : { t: 'vpn', on: false });
+  $('#vpnRetry').textContent = tr(v.why === 'auth' ? 'Change login' : 'Try again');
+  $('#vpnRetry').onclick = () => {
+    if (v.why !== 'auth' || !p) return send({ t: 'vpn', on: true });
+    vpnFile = { id: p.id, name: p.name };
+    askLogin(p.user);
+  };
+  if (busy) pending($('#vpnRes'), ''); // the card says how it's going
+  $('#vpnHead').classList.toggle('hidden', !list.length);
+  $('#vpnEmpty').classList.toggle('hidden', !!list.length);
+  $('#vpnList').replaceChildren(...list.map(x => {
+    const sel = x.id === v.cur && on;
+    const li = el('li', 'vpnitem' + (sel ? ' sel' + (ok ? ' good' : fail ? ' bad' : '') : ''));
+    const b = el('button'), rm = el('button', 'ib');
+    b.type = rm.type = 'button';
+    b.append(...vpnRow(x, v));
+    b.onclick = () => { buzz(8); send({ t: 'vpn', on: true, id: x.id }); };
+    rm.append(icon(ICON.x));
+    rm.setAttribute('aria-label', tr('Remove') + ': ' + vpnName(x));
+    rm.onclick = () => { if (confirm(tr('Remove {0}?', vpnName(x)))) send({ t: 'vpnrm', id: x.id }); };
+    li.append(b, rm);
+    return li;
+  }));
+}
+function sendVpn() {
+  pending($('#vpnRes'), tr('Sending the file to the TV…'));
+  send({ t: 'vpnconf', ...vpnFile });
+}
+// The TV says when a login is needed; most files do without.
+function askLogin(user) {
+  pending($('#vpnRes'), '');
+  $('#vpnLoginFor').textContent = vpnFile.name;
+  $('#vpnUser').value = user || '';
+  $('#vpnPass').value = '';
+  $('#vpnLogin').classList.remove('hidden');
+  $('#vpnUser').focus();
+}
+function closeLogin() { $('#vpnLogin').classList.add('hidden'); vpnFile = null; }
+$('#vpnLogin').onsubmit = e => {
+  e.preventDefault();
+  vpnFile = { ...vpnFile, user: $('#vpnUser').value.trim(), pass: $('#vpnPass').value };
+  if (!vpnFile.user || !vpnFile.pass) return;
+  document.activeElement.blur();
+  $('#vpnLogin').classList.add('hidden');
+  sendVpn();
+};
+$('#vpnCancel').onclick = closeLogin;
 $('#ovpnFile').onchange = async e => {
   const f = e.target.files[0];
   if (!f) return;
   vpnFile = { name: f.name.replace(/\.(ovpn|conf)$/i, ''), text: await f.text() };
-  $('#fileLabel').textContent = f.name;
+  e.target.value = ''; // so the same file can be picked again
+  sendVpn();
 };
-$('#vpnSave').onclick = () => {
-  if (!vpnFile) return res($('#vpnRes'), false, tr('Choose an .ovpn file first'));
-  pending($('#vpnRes'), tr('Checking the profile…'));
-  send({ t: 'vpnconf', name: vpnFile.name, text: vpnFile.text, user: $('#vpnUser').value.trim(), pass: $('#vpnPass').value });
-};
-$('#vpnToggle').onclick = () => send({ t: 'vpn', on: !state?.vpn?.on });
+$('#vpnSw').onclick = () => send({ t: 'vpn', on: $('#vpnSw').getAttribute('aria-checked') !== 'true' });
+$('#vpnPill').onclick = () => { closeLogin(); send({ t: 'vpnping' }); go('vpn'); };
 $('#proxyOn').onclick = () => {
   pending($('#proxyRes'), tr('Checking the proxy…'));
   send({ t: 'proxy', on: true, url: $('#proxyUrl').value.trim() }); // empty = the one saved on the TV
@@ -1018,10 +1163,10 @@ function onLoad(m) {
   else if (m.p >= 100) { showLoad(tr('Opened on the TV'), 'good', 100); hideLoad(1500); }
   else showLoad(tr('Opening on TV{0}…', m.host ? ' · ' + m.host : ''), '', Math.max(m.p || 0, 8));
 }
-function openUrl(u) {
+function openUrl(u, resume) { // resume: from Recent, so the TV picks the page up where it was left
   $('#url').blur();
   if (!ws || ws.readyState !== 1) { showLoad(tr('No connection to the TV'), 'bad', -1); return hideLoad(4000); }
-  send({ t: 'open', u });
+  send({ t: 'open', u, resume: !!resume });
   buzz(15);
   showLoad(tr('Sending to the TV…'), '', null);
   clearTimeout(loadWait);

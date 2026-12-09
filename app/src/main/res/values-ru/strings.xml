@@ -40,22 +40,23 @@
     <string name="proxy_closed">прокси закрыл соединение</string>
     <string name="proxy_replied">прокси ответил: %1$s</string>
 
-    <string name="vpn_on_toast">VPN включён</string>
+    <!-- VPN -->
+    <string name="vpn_on_toast">VPN включён: %1$s</string>
     <string name="vpn_off_toast">VPN выключен</string>
     <string name="vpn_profile">профиль</string>
-    <string name="vpn_saved">Профиль сохранён</string>
-    <string name="vpn_no_file">Сначала загрузите файл .ovpn</string>
-    <string name="vpn_needs_login">Этому профилю нужны логин и пароль</string>
+    <string name="vpn_needs_login">Этому VPN нужны логин и пароль</string>
     <string name="vpn_bad_file">Не удалось прочитать .ovpn: %1$s</string>
-    <string name="vpn_start_failed">Не удалось запустить</string>
-    <string name="vpn_confirm">Подтвердите на телевизоре</string>
     <string name="vpn_denied">Разрешение не дано</string>
-    <string name="vpn_connected">Подключён</string>
-    <string name="vpn_connecting">Подключается…</string>
-    <string name="vpn_off">Выключен</string>
-    <string name="vpn_auth_failed">Неверный логин или пароль</string>
-    <string name="vpn_no_network">Нет сети</string>
-    <string name="vpn_paused">На паузе</string>
+    <string name="vpn_bad">Сайты не открываются из-за VPN</string>
+    <string name="vpn_bad_why">%1$s: подключён, но интернета в нём нет</string>
+    <string name="vpn_dead">VPN не подключается</string>
+    <string name="vpn_dead_why">%1$s: сервер не отвечает</string>
+    <string name="vpn_dead_auth">%1$s: неверный логин или пароль</string>
+    <string name="vpn_dead_net">%1$s: у телевизора нет сети</string>
+    <string name="vpn_missing">сайты открываются без него</string>
+    <string name="vpn_back">Вернуть: %1$s</string>
+    <string name="vpn_turn_off">Выключить VPN</string>
+    <string name="vpn_others">Другой VPN</string>
 
     <string name="hint_swipe">Водите пальцем — курсор</string>
     <string name="hint_two_fingers">Два пальца — прокрутка</string>
@@ -86,5 +87,16 @@
     <string name="player_exit">На страницу</string>
     <string name="player_live">эфир</string>
 
-    <string name="update_allow">Чтобы обновиться, разрешите divan устанавливать приложения</string>
+    <string name="install_allow">Разрешите divan устанавливать приложения</string>
+
+    <string name="ssl_date">сертификат сайта просрочен, или на телевизоре неверная дата</string>
+    <string name="ssl_bad">телевизор не доверяет сертификату сайта</string>
+    <string name="crashed">Страница упала — открыл её заново</string>
+    <string name="crashed_again">Страница снова упала — вернулся на главный экран</string>
+    <string name="dl_not_app">divan скачивает только приложения (.apk)</string>
+    <string name="dl_start">Скачиваю %1$s…</string>
+    <string name="dl_progress">Скачиваю %1$s… %2$d%%</string>
+    <string name="dl_failed">Не удалось скачать %1$s</string>
+    <string name="dl_bad_apk">%1$s — не приложение для Android</string>
+    <string name="voice_none">На этом телевизоре нет голосового ввода</string>
 </resources>

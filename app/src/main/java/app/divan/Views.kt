@@ -16,6 +16,7 @@ import android.widget.ImageView
 import android.widget.TextView
 
 const val ACCENT = 0xFFD7FF3F.toInt()
+const val ALERT = 0xFFFF8A5C.toInt()
 const val INK = 0xFF0D0E10.toInt()
 const val PAPER = 0xFFF2F2EE.toInt()
 const val MUTED = 0xFF8C919A.toInt()

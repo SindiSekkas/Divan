@@ -69,4 +69,14 @@ class StoreTest {
         assertEquals(Progress(), progress(2.0, 1456.0, 0.0)) // barely started
         assertEquals(Progress(), progress(0.0, 0.0, 0.0))
     }
+
+    @Test
+    fun resume() {
+        assertEquals(768.0, resumeTime(1456.0, 0.0, 768.0, 1456.0)!!, 0.0)
+        assertEquals(768.0, resumeTime(1457.5, 2.0, 768.0, 1456.0)!!, 0.0) // durations differ a little between loads
+        assertNull(resumeTime(30.0, 0.0, 768.0, 1456.0)) // an ad first: wait for the real video
+        assertEquals(0.0, resumeTime(1456.0, 760.0, 768.0, 1456.0)!!, 0.0) // the site picked it up itself
+        assertEquals(0.0, resumeTime(1456.0, 0.0, 20.0, 1456.0)!!, 0.0) // barely started
+        assertEquals(0.0, resumeTime(1456.0, 0.0, 1440.0, 1456.0)!!, 0.0) // watched to the end
+    }
 }

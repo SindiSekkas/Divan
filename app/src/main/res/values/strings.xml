@@ -46,22 +46,22 @@
     <string name="proxy_replied">the proxy replied: %1$s</string>
 
     <!-- VPN -->
-    <string name="vpn_on_toast">VPN on</string>
+    <string name="vpn_on_toast">VPN on: %1$s</string>
     <string name="vpn_off_toast">VPN off</string>
     <string name="vpn_profile">profile</string>
-    <string name="vpn_saved">Profile saved</string>
-    <string name="vpn_no_file">Upload an .ovpn file first</string>
-    <string name="vpn_needs_login">This profile needs a username and password</string>
+    <string name="vpn_needs_login">This VPN needs a username and password</string>
     <string name="vpn_bad_file">Couldn\'t read the .ovpn: %1$s</string>
-    <string name="vpn_start_failed">Couldn\'t start</string>
-    <string name="vpn_confirm">Confirm on the TV</string>
     <string name="vpn_denied">Permission denied</string>
-    <string name="vpn_connected">Connected</string>
-    <string name="vpn_connecting">Connecting…</string>
-    <string name="vpn_off">Off</string>
-    <string name="vpn_auth_failed">Wrong username or password</string>
-    <string name="vpn_no_network">No network</string>
-    <string name="vpn_paused">Paused</string>
+    <string name="vpn_bad">Websites don\'t open because of the VPN</string>
+    <string name="vpn_bad_why">%1$s: connected, but there\'s no internet in it</string>
+    <string name="vpn_dead">The VPN doesn\'t connect</string>
+    <string name="vpn_dead_why">%1$s: the server doesn\'t answer</string>
+    <string name="vpn_dead_auth">%1$s: wrong username or password</string>
+    <string name="vpn_dead_net">%1$s: the TV is offline</string>
+    <string name="vpn_missing">websites open without it</string>
+    <string name="vpn_back">Back to %1$s</string>
+    <string name="vpn_turn_off">Turn off the VPN</string>
+    <string name="vpn_others">Other VPNs</string>
 
     <!-- gesture hints at the bottom of a page -->
     <string name="hint_swipe">Swipe to move the cursor</string>
@@ -96,6 +96,18 @@
     <string name="player_exit">Back to page</string>
     <string name="player_live">Live</string>
 
-    <!-- updates -->
-    <string name="update_allow">To update, allow divan to install apps</string>
+    <!-- updates and downloaded apps -->
+    <string name="install_allow">Allow divan to install apps</string>
+
+    <!-- certificates, crashes, downloads, voice -->
+    <string name="ssl_date">the site\'s certificate is out of date, or the TV\'s clock is wrong</string>
+    <string name="ssl_bad">the TV doesn\'t trust the site\'s certificate</string>
+    <string name="crashed">The page crashed and was opened again</string>
+    <string name="crashed_again">The page crashed again, so here\'s the home screen</string>
+    <string name="dl_not_app">divan only downloads apps (.apk)</string>
+    <string name="dl_start">Downloading %1$s…</string>
+    <string name="dl_progress">Downloading %1$s… %2$d%%</string>
+    <string name="dl_failed">Couldn\'t download %1$s</string>
+    <string name="dl_bad_apk">%1$s isn\'t an Android app</string>
+    <string name="voice_none">This TV has no voice input</string>
 </resources>

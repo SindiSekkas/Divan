@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -208,12 +209,15 @@ class HintPill(ctx: Context) : LinearLayout(ctx) {
     }
 }
 
-/** "Watch full screen?" card (design VideoFound). [done] runs once when it goes away: true = the user chose full screen. */
-class VideoCard(ctx: Context, private val done: (Boolean) -> Unit) : FrameLayout(ctx) {
+/** A question at the bottom of a site: "Watch full screen?" (design VideoFound), "Websites don't open" (VPN). It goes
+ *  away by itself after [ms] (0 = it stays). [done] runs once when it's gone: 0 = the first button, 1 = the second,
+ *  −1 = neither. */
+class AskCard(ctx: Context, iconRes: Int, iconBg: Int, private val ms: Long, private val done: (Int) -> Unit) : FrameLayout(ctx) {
     var shown = false
         private set
+    private val title = ctx.label(16f, 700).apply { maxLines = 2; setLineSpacing(0f, 0.95f) }
     private val sub = ctx.label(11f, 500, MUTED).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
-    private val yesText = ctx.label(12f, 700).apply { setText(R.string.video_full) }
+    private val yesText = ctx.label(12f, 700).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; maxWidth = ctx.dp(180f) }
     private val yes = LinearLayout(ctx).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(ctx.dp(21f), 0, ctx.dp(13f), 0)
@@ -227,7 +231,6 @@ class VideoCard(ctx: Context, private val done: (Boolean) -> Unit) : FrameLayout
         }, lp(WRAP_CONTENT, ctx.dp(24f)).apply { leftMargin = ctx.dp(8f) })
     }
     private val no = ctx.label(12f, 600).apply {
-        setText(R.string.video_not_now)
         gravity = Gravity.CENTER
         setPadding(ctx.dp(21f), 0, ctx.dp(21f), 0)
     }
@@ -242,12 +245,12 @@ class VideoCard(ctx: Context, private val done: (Boolean) -> Unit) : FrameLayout
             gravity = Gravity.CENTER_VERTICAL
             setPadding(ctx.dp(20f), 0, ctx.dp(15f), 0)
             addView(FrameLayout(ctx).apply {
-                background = rounded(ACCENT, ctx.dp(14f).toFloat())
-                addView(ctx.icon(R.drawable.ic_full, INK), LayoutParams(ctx.dp(20f), ctx.dp(20f), Gravity.CENTER))
+                background = rounded(iconBg, ctx.dp(14f).toFloat())
+                addView(ctx.icon(iconRes, INK), LayoutParams(ctx.dp(20f), ctx.dp(20f), Gravity.CENTER))
             }, lp(ctx.dp(44f), ctx.dp(44f)))
             addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(ctx.label(16f, 700).apply { setText(R.string.video_ask); maxLines = 2; setLineSpacing(0f, 0.95f) })
+                addView(title)
                 addView(sub, lp(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = ctx.dp(4f) })
             }, lp(0, WRAP_CONTENT, 1f).apply { leftMargin = ctx.dp(14f) })
             addView(yes, lp(WRAP_CONTENT, ctx.dp(50f)).apply { leftMargin = ctx.dp(9f) })
@@ -258,32 +261,44 @@ class VideoCard(ctx: Context, private val done: (Boolean) -> Unit) : FrameLayout
         alpha = 0f
     }
 
-    fun show(text: String) {
+    fun show(ask: String, text: String, first: String, second: String) {
+        title.text = ask
         sub.text = text
+        yesText.text = first
+        no.text = second
         at = 0
         render()
         shown = true
         fadeIn()
         line.animate().cancel()
-        line.scaleX = 1f
-        line.animate().scaleX(0f).setDuration(8000).setInterpolator(LinearInterpolator())
+        line.scaleX = if (ms > 0) 1f else 0f
         removeCallbacks(timeout)
-        postDelayed(timeout, 8000)
+        if (ms == 0L) return
+        line.animate().scaleX(0f).setDuration(ms).setInterpolator(LinearInterpolator())
+        postDelayed(timeout, ms)
     }
 
-    fun hide(full: Boolean = false) {
+    fun hide(button: Int = -1) {
         if (!shown) return
         shown = false
         removeCallbacks(timeout)
         fadeOut()
-        done(full)
+        done(button)
+    }
+
+    /** A tap of the phone's cursor at [x], [y] on the screen: true when the card is there, and so the tap isn't the page's. */
+    fun tap(x: Float, y: Float): Boolean {
+        fun hit(v: View) = Rect().also(v::getGlobalVisibleRect).contains(x.toInt(), y.toInt())
+        if (!shown || !hit(this)) return false
+        if (hit(yes)) hide(0) else if (hit(no)) hide(1)
+        return true
     }
 
     /** true when the card used the key; any other key closes it and goes on to the page. */
     fun key(c: Int): Boolean {
         when (c) {
             LEFT, RIGHT -> { at = if (c == LEFT) 0 else 1; render() }
-            OK -> hide(full = at == 0)
+            OK -> hide(at)
             BACK -> hide()
             else -> { hide(); return false }
         }

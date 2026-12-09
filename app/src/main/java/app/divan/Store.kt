@@ -12,15 +12,18 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+/** Subtitle size ("subs") → the scale of a video's own subtitles (inject.js). */
+val SUBS = mapOf("m" to 1.0, "l" to 1.4, "xl" to 1.8)
+
 /** Settings the phone and the TV pages may change, with their defaults. */
 val DEFAULTS: Map<String, Any> = linkedMapOf(
     "search" to "google", "startup" to "home", "showRecent" to true, "history" to true, "popups" to true,
     "arrows" to "cursor", "cursorSpeed" to 3, "tvKeyboard" to "nophone", "videoPrompt" to true, "hints" to true,
-    "welcomed" to false, "lang" to "system",
+    "welcomed" to false, "lang" to "system", "darkSites" to false, "subs" to "m",
 )
 private val CHOICES = mapOf(
     "search" to SEARCH.keys, "startup" to setOf("home", "last"), "arrows" to setOf("cursor", "scroll"),
-    "tvKeyboard" to setOf("nophone", "always", "never"), "lang" to setOf("system", "en", "ru"),
+    "tvKeyboard" to setOf("nophone", "always", "never"), "lang" to setOf("system", "en", "ru"), "subs" to SUBS.keys,
 )
 
 /** The value to store for setting [k], or null when there is no such setting or [v] doesn't fit it. */
@@ -91,6 +94,15 @@ fun progress(time: Double, dur: Double, read: Double): Progress = when {
     dur > 60 && time > 5 -> Progress(left = ((dur - time) / 60).roundToInt().coerceAtLeast(1), bar = (time / dur).coerceIn(0.0, 1.0))
     read >= 0.02 -> Progress(read = (read * 100).roundToInt(), bar = read.coerceIn(0.0, 1.0))
     else -> Progress()
+}
+
+/** "Continue" on a video saved at [savedTime] of [savedDur]: where to seek the one now playing ([dur], at [time]).
+ *  null: not that video (an ad before it?), keep waiting. 0: that video, but leave it be: the site picked it up itself,
+ *  or it was saved near the start or the end. */
+fun resumeTime(dur: Double, time: Double, savedTime: Double, savedDur: Double): Double? = when {
+    abs(dur - savedDur) > 2 -> null
+    time < 5 && savedTime > 30 && savedTime < savedDur - 30 -> savedTime
+    else -> 0.0
 }
 
 fun hostOf(url: String?) = url?.let { Uri.parse(it).host?.removePrefix("www.") } ?: ""
@@ -222,14 +234,17 @@ class Store(private val ctx: Context) {
         return true
     }
 
+    /** [url]'s entry in recent pages: u, t, and where it was left (vt, vd: video time and duration; rp: read fraction). */
+    fun entry(url: String): JSONObject? = at(url).takeIf { it >= 0 }?.let(recent::optJSONObject)
+
     fun videoProgress(url: String, time: Double, dur: Double) {
-        val o = recent.optJSONObject(at(url).takeIf { it >= 0 } ?: return) ?: return
+        val o = entry(url) ?: return
         o.put("vt", time).put("vd", dur)
         save()
     }
 
     fun readProgress(url: String, f: Double) {
-        val o = recent.optJSONObject(at(url).takeIf { it >= 0 } ?: return) ?: return
+        val o = entry(url) ?: return
         o.put("rp", f)
         save()
     }
@@ -275,6 +290,51 @@ class Store(private val ctx: Context) {
         thumbData.keys.retainAll(keep.toSet())
         val names = keep.map { file(it).name }.toSet()
         thumbs.listFiles()?.filter { it.name !in names }?.forEach { it.delete() }
+    }
+
+    // --- VPNs, the newest first
+
+    var vpns = loadVpns()
+        private set
+    /** The VPN that's on, or was last. */
+    var vpnCur: String
+        get() = prefs.getString("vpnCur", "")!!
+        set(id) = prefs.edit().putString("vpnCur", id).apply()
+
+    fun vpn(id: String) = vpns.firstOrNull { it.id == id }
+
+    /** A new VPN goes first, one that's here stays in its place. */
+    fun putVpn(v: SavedVpn) = saveVpns(if (vpn(v.id) == null) listOf(v) + vpns else vpns.map { if (it.id == v.id) v else it })
+
+    fun removeVpn(id: String) = saveVpns(vpns.filter { it.id != id })
+
+    /** What a check of VPN [id] found. */
+    fun vpnChecked(id: String, r: Reach?) {
+        val v = vpn(id) ?: return
+        val now = System.currentTimeMillis()
+        putVpn(if (r == null) v.copy(badAt = now) else v.copy(okAt = now, ms = r.ms, cc = r.cc.ifEmpty { v.cc }))
+    }
+
+    private fun saveVpns(list: List<SavedVpn>) {
+        vpns = list
+        prefs.edit().putString("vpns", JSONArray(list.map {
+            JSONObject().put("id", it.id).put("name", it.name).put("conf", it.conf).put("user", it.user).put("pass", it.pass)
+                .put("cc", it.cc).put("ms", it.ms).put("okAt", it.okAt).put("badAt", it.badAt)
+        }).toString()).remove("ovpn").remove("ovpnName").remove("ovpnUser").remove("ovpnPass").apply()
+    }
+
+    private fun loadVpns(): List<SavedVpn> {
+        val a = JSONArray(prefs.getString("vpns", null) ?: return oldVpn())
+        return (0 until a.length()).map(a::getJSONObject).map {
+            SavedVpn(it.getString("id"), it.getString("name"), it.getString("conf"), it.optString("user"), it.optString("pass"),
+                it.optString("cc"), it.optInt("ms"), it.optLong("okAt"), it.optLong("badAt"))
+        }
+    }
+
+    /** divan 0.4 and older kept a single VPN. */
+    private fun oldVpn(): List<SavedVpn> {
+        val conf = prefs.getString("ovpn", null) ?: return emptyList()
+        return listOf(SavedVpn(vpnId(conf), prefs.getString("ovpnName", "")!!, conf, prefs.getString("ovpnUser", "")!!, prefs.getString("ovpnPass", "")!!))
     }
 
     // --- page zoom per site

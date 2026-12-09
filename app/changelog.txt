@@ -1,1 +1,7 @@
-The VPN no longer pops up "Connecting", "Authenticating" and the like over other apps
+Several VPNs, each with its country: divan checks that websites open through the VPN and offers to go back to one that worked
+Continue picks videos and articles up where you left off
+Sites with protected video (Widevine) can play it
+Apps (.apk) download and install straight from websites
+Voice search on the remote's mic button
+Dark sites and a subtitle size in settings; pages without a background of their own are readable
+A crashed page no longer closes divan, and a bad certificate says what's wrong

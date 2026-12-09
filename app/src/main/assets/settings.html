@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=1920">
 <title>divan · Settings</title>
 <style> /* fonts come from divan itself (MainActivity.FONTS), so pages don't wait for the network */
@@ -70,6 +71,11 @@ svg.open{transform:rotate(90deg)}
 .radio b{font-size:23px}
 .radio small{font-size:17px}
 .radio em{font-style:normal;font-size:17px;font-weight:600;color:var(--acc)}
+.radio .cc{width:48px;height:48px;flex:none;border-radius:14px;background:#2A2D33;display:grid;place-items:center;font:500 16px Unbounded,sans-serif}
+.radio .file{margin-left:10px;font-size:17px;font-weight:400;color:#8C919A}
+.radio .tx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.radio .good{color:var(--acc)}
+.radio .bad{color:#FF8A5C}
 .status{display:flex;align-items:center;gap:12px;font-size:19px;color:#A3A7AE}
 .status i{width:26px;height:26px;flex:none;border-radius:13px;background:var(--acc);color:#0D0E10;display:grid;place-items:center;font-style:normal;font-size:16px;font-weight:700}
 .status.bad i{background:#FF8A5C}
@@ -162,9 +168,11 @@ svg.open{transform:rotate(90deg)}
     </div>
 </template>
 
+<script src="vpn.js"></script>
 <script>
 // The page is in English; RU has the Russian for each of its strings, keyed by the English. divan sends the TV's language in the state.
 const RU = {
+  ...VPN_RU,
   'TV remote': 'Пульт телевизора',
   'Arrows move the cursor and scroll at the screen edge': 'Стрелки — курсор, у края экрана — прокрутка',
   'Click where the cursor is': 'Клик там, где курсор',
@@ -271,6 +279,14 @@ const RU = {
   'Offer full screen for videos': 'Предлагать видео во весь экран',
   'A card at the bottom when a video starts playing': 'Карточка внизу, когда на странице заиграло видео',
   'Gesture hints': 'Подсказки жестов',
+  'Subtitle size': 'Размер субтитров',
+  'For subtitles the video carries; some players draw their own': 'Для субтитров самого видео; у некоторых плееров свои',
+  'Normal': 'Обычный',
+  'Large': 'Крупный',
+  'Huge': 'Огромный',
+  'Sites': 'Сайты',
+  'Dark sites': 'Тёмные сайты',
+  'Light pages turn dark; sites with a dark theme of their own use it': 'Светлые страницы становятся тёмными; у кого есть своя тёмная тема — включится она',
   'At the bottom of the screen on the first few sites': 'Внизу экрана на первых сайтах',
   'Take the tutorial': 'Пройти обучение',
   'Navigation, video, menu and favorites in three short steps': 'Навигация, видео, меню и избранное — три коротких шага',
@@ -309,7 +325,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const DIRS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const TITLES = { phones: 'Remote and phones', network: 'Network and privacy', home: 'Home and search', control: 'Controls', about: 'About divan' };
 const DEF = { search: 'google', startup: 'home', showRecent: true, history: true, popups: true, arrows: 'cursor',
-  cursorSpeed: 3, tvKeyboard: 'nophone', videoPrompt: true, hints: true, lang: 'system' };
+  cursorSpeed: 3, tvKeyboard: 'nophone', videoPrompt: true, hints: true, lang: 'system', darkSites: false, subs: 'm' };
 const DNS = [
   ['sys', 'System default', "Your router's or ISP's DNS"],
   ['cf', 'Cloudflare', '1.1.1.1 · fast, no filtering'],
@@ -476,8 +492,14 @@ function network() {
     out.push(Object.assign(form(proxyInput, proxyOn), { className: 'frm in' }), b,
       status(pend.proxy ? { wait: true, text: pend.proxy } : S.proxyStatus, 'in'));
   }
-  out.push(row('vpn', 'VPN · OpenVPN', v.has ? [v.name, v.text].filter(Boolean).join(' · ') : 'Upload the .ovpn file from your phone',
-    v.has ? sw(v.on) : val(tr('No profile')), () => v.has && send({ t: 'vpn', on: !v.on })));
+  const has = (v.list || []).length, vOn = has && v.phase !== 'off';
+  out.push(row('vpn', 'VPN · OpenVPN', vOn ? vpnHead(v)[0] : 'Upload the .ovpn file from your phone',
+    [val(has ? vOn ? vpnName(vpnCur(v)) : tr('Off') : tr('No profile'), v.phase === 'ok'), ...(has ? [chev(open === 'vpn')] : [])],
+    () => { if (!has) return; if (open !== 'vpn') send({ t: 'vpnping' }); toggle('vpn'); }));
+  if (has && open === 'vpn') {
+    if (vpnFail(v)) out.push(status({ ok: false, text: vpnHead(v)[1] }, 'in'));
+    out.push(...vpnRadios(v, ' in'));
+  }
   out.push(gh('Privacy', true),
     toggleRow('history', 'Save history', 'Used for Continue on the home screen'),
     toggleRow('popups', 'Block pop-ups', 'New tabs open in the same one'),
@@ -537,7 +559,10 @@ function control() {
     segRow('tvKeyboard', 'TV keyboard', 'For text fields on websites', [['nophone', 'Without a phone'], ['always', 'Always'], ['never', 'Never']], true),
     gh('Video and hints', true),
     toggleRow('videoPrompt', 'Offer full screen for videos', 'A card at the bottom when a video starts playing'),
-    toggleRow('hints', 'Gesture hints', 'At the bottom of the screen on the first few sites')];
+    segRow('subs', 'Subtitle size', 'For subtitles the video carries; some players draw their own', [['m', 'Normal'], ['l', 'Large'], ['xl', 'Huge']]),
+    toggleRow('hints', 'Gesture hints', 'At the bottom of the screen on the first few sites'),
+    gh('Sites', true),
+    toggleRow('darkSites', 'Dark sites', 'Light pages turn dark; sites with a dark theme of their own use it')];
 }
 
 // "Check for updates": how the check went, or the newer version and how its download goes. OK checks, or updates.
@@ -647,9 +672,10 @@ function render(want) {
 }
 function show(s, into) {
   if (s !== sec) { sec = s; open = ''; customDns = false; picked = -1; armed = done = ''; }
+  if (s === 'network' && into && vpnFail(S.vpn || {})) open = 'vpn'; // "Other VPNs" on the warning card leads here
   render();
   $('#content').scrollTop = 0;
-  go(into && focusables($('#content'))[0] || curNav());
+  go(into && (open === 'vpn' && $('#content .radio[aria-checked=true]') || focusables($('#content'))[0]) || curNav());
 }
 
 for (const b of document.querySelectorAll('nav button')) {

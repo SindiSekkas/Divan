@@ -13,6 +13,12 @@ import java.io.IOException
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
 
+/** One of divan's pages, with what they share (vpn.js) put inside. */
+fun AssetManager.page(name: String): String {
+    fun text(f: String) = open(f).bufferedReader().use { it.readText() }
+    return text(name).replace("<script src=\"vpn.js\"></script>", "<script>${text("vpn.js")}</script>")
+}
+
 /** Serves the remote page to phones on the LAN and relays their WebSocket messages. Callbacks run on server threads. */
 class RemoteServer private constructor(
     port: Int,
@@ -76,7 +82,7 @@ class RemoteServer private constructor(
             handler: (JSONObject) -> Unit,
             phonesChanged: (List<String>) -> Unit,
         ): RemoteServer? {
-            val page = assets.open("remote.html").bufferedReader().use { it.readText() }
+            val page = assets.page("remote.html")
             for (port in 8080..8089) {
                 val s = RemoteServer(port, page, pairing, tvName, handler, phonesChanged)
                 try {

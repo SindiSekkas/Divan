@@ -14,12 +14,16 @@ import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.VpnService
+import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.speech.RecognizerIntent
 import android.view.Gravity
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -30,6 +34,10 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
+import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.SslErrorHandler
+import android.webkit.URLUtil
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -42,6 +50,7 @@ import android.widget.TextView
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
+import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.google.zxing.BarcodeFormat
@@ -50,6 +59,11 @@ import com.google.zxing.qrcode.QRCodeWriter
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.InetSocketAddress
+import java.net.Proxy
+import java.net.URL
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.text.SimpleDateFormat
@@ -67,9 +81,10 @@ private val TRUSTED = setOf("https://divan.home")
 private val FONTS = mapOf("manrope" to R.font.manrope, "unbounded" to R.font.unbounded,
     "jetbrains_mono" to R.font.jetbrains_mono, "jetbrains_mono_medium" to R.font.jetbrains_mono_medium)
 /** What divan's own pages may ask for. Any other page sending these is ignored. */
-private val PAGE_ASKS = setOf("open", "fav", "set", "dns", "proxy", "vpn", "revoke", "clear", "ui", "update")
+private val PAGE_ASKS = setOf("open", "fav", "set", "dns", "proxy", "vpn", "vpnping", "revoke", "clear", "ui", "update")
 private val SECTIONS = setOf("phones", "network", "home", "control", "about")
 private const val REQ_VPN = 7
+private const val REQ_VOICE = 8
 
 // ponytail: hand-tuned for a ~350 px phone pad driving a 960 dp wide TV; the "Cursor speed" setting scales them.
 private const val CURSOR_GAIN = 2.2f
@@ -108,7 +123,8 @@ class MainActivity : Activity() {
     private lateinit var urlPill: UrlPill
     private lateinit var rail: ScrollRail
     private lateinit var hint: HintPill
-    private lateinit var card: VideoCard
+    private lateinit var card: AskCard // "Watch full screen?"
+    private lateinit var vpnCard: AskCard // "Websites don't open": the VPN is on but no good
     private lateinit var mediaToast: View
     private lateinit var player: Player
     private lateinit var menu: PageMenu
@@ -129,15 +145,22 @@ class MainActivity : Activity() {
     // what inject.js reports
     private var video: JSONObject? = null
     private var videoFrame: JavaScriptReplyProxy? = null
+    private var bare = false // the page paints no background of its own (inject.js)
+    private var cueFrame: JavaScriptReplyProxy? = null // the frame that has the subtitle size already
     private var inputFrame: JavaScriptReplyProxy? = null
     private var topFrame: JavaScriptReplyProxy? = null
     private var videoFull = false
     private var promptedFor = ""
     private var editable = false
     private var failed = false // the page didn't load: don't keep it in "Continue"
+    private var crashedAt = -60_000L // when the page's process last died (uptime)
+    private var resume: JSONObject? = null // "Continue" opened this page: where it was left (Store.entry), until used
+    private var viaProxy = false // the WebView goes through the local proxy (own DNS, outside proxy), so do downloads
+    private var downloading = false
+    private var waitingApk: File? = null // downloaded, waiting for "Install unknown apps"
+    private var navUrl = "" // where the page last went by itself (a link, a redirect): its certificate errors are ours
 
-    private var vpnOn = false
-    private var vpnText = R.string.vpn_off
+    private lateinit var vpn: VpnControl
     private var dnsStatus: JSONObject? = null
     private var proxyStatus: JSONObject? = null
 
@@ -209,10 +232,16 @@ class MainActivity : Activity() {
         rail = ScrollRail(this)
         hint = HintPill(this)
         mediaToast = chip(R.drawable.ic_phone, getString(R.string.media_toast), CARD, true).apply { alpha = 0f }
-        card = VideoCard(this) { full ->
+        card = AskCard(this, R.drawable.ic_full, ACCENT, 8000) { button ->
             spot(false)
             mediaToast.animate().alpha(0f).setDuration(250)
-            if (full) enterFull()
+            if (button == 0) enterFull()
+        }
+        vpnCard = AskCard(this, R.drawable.ic_alert, ALERT, 0) { button ->
+            when (button) {
+                0 -> lastGood(store.vpns, store.vpnCur)?.let { startVpn(it.id) } ?: vpn.stop()
+                1 -> { vpn.ping(); openSettings("network") }
+            }
         }
         player = Player(this, ::playerAct) { at -> media("to") { put("at", at) } }
         menu = PageMenu(this, ::menuAct)
@@ -223,6 +252,7 @@ class MainActivity : Activity() {
         root.addView(rail, at(Gravity.TOP or Gravity.END, dp(80f), dp(380f)).apply { topMargin = dp(80f); rightMargin = dp(14f) })
         root.addView(hint, at(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, h = dp(40f)).apply { bottomMargin = dp(24f) })
         root.addView(card, at(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, dp(520f), dp(84f)).apply { bottomMargin = dp(20f) })
+        root.addView(vpnCard, at(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, dp(760f), dp(88f)).apply { bottomMargin = dp(28f) })
         root.addView(mediaToast, at(Gravity.TOP or Gravity.END, h = dp(32f)).apply { topMargin = dp(20f); rightMargin = dp(24f) })
         root.addView(player, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(menu, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -238,7 +268,7 @@ class MainActivity : Activity() {
         }
         setupWeb()
         applyNet()
-        Vpn.listen { on, text -> main.post { vpnChanged(on, text) } }
+        vpn = VpnControl(this, store, proxy.port, ::vpnChanged)
 
         server = RemoteServer.start(assets, pairing, Build.MODEL.replace('_', ' '),
             handler = { m -> main.post { handle(m) } },
@@ -247,7 +277,7 @@ class MainActivity : Activity() {
         when (state?.getString("langFrom")) { // a new language: back where it was picked, on its row
             "settings" -> { langFocus = "s-lang"; openSettings("home") }
             "home" -> { langFocus = "w-lang"; goHome() }
-            else -> if (last != null) web.loadUrl(last) else goHome()
+            else -> if (last != null) { resume = saved(last); web.loadUrl(last) } else goHome()
         }
         tick.run()
         updates.check(manual = false)
@@ -256,17 +286,21 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         web.onResume()
+        vpn.resume()
         updates.resumed()
+        waitingApk?.takeIf { packageManager.canRequestPackageInstalls() }?.let { waitingApk = null; installApk(it) }
     }
 
     override fun onPause() {
         store.save(force = true)
+        vpn.pause()
         web.onPause()
         super.onPause()
     }
 
     override fun onDestroy() {
         main.removeCallbacksAndMessages(null)
+        vpn.close()
         server?.stop()
         web.destroy()
         super.onDestroy()
@@ -284,7 +318,9 @@ class MainActivity : Activity() {
             .replace(Regex("\\([^)]*Android[^)]*\\)"), "(X11; Linux x86_64)")
             .replace(" Mobile", "")
             .replace("Version/4.0 ", "")
-        setBackgroundColor(Color.parseColor("#0D0E10"))
+        pageBackground()
+        darkSites()
+        setDownloadListener { url, ua, disposition, mime, _ -> download(url, ua, disposition, mime) }
 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(this, "divan", setOf("*")) { _, msg, origin, isMain, frame ->
@@ -305,15 +341,35 @@ class MainActivity : Activity() {
             }
 
             // intent:, market:, tel: … lead nowhere on a TV
-            override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) =
-                r.url.scheme !in setOf("http", "https", "about")
+            override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
+                if (r.isForMainFrame) navUrl = r.url.toString()
+                return r.url.scheme !in setOf("http", "https", "about")
+            }
+
+            // WebView refuses a bad certificate by itself and shows nothing, so say why. Only for the page, not its ads.
+            override fun onReceivedSslError(v: WebView, h: SslErrorHandler, e: SslError) {
+                h.cancel()
+                val host = hostOf(e.url)
+                if (host != hostOf(v.url) && host != hostOf(navUrl)) return
+                val date = e.primaryError in setOf(SslError.SSL_EXPIRED, SslError.SSL_NOTYETVALID, SslError.SSL_DATE_INVALID)
+                loadFailed(getString(if (date) R.string.ssl_date else R.string.ssl_bad))
+            }
+
+            // A heavy site on a weak TV can take the page's process down. Unhandled, that closes divan too.
+            override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean {
+                if (v === web) main.post { reviveWeb(v.url) }
+                return true
+            }
 
             override fun onPageStarted(v: WebView, url: String, favicon: Bitmap?) {
                 if (videoFull) player.close()
-                card.hide()
-                video = null; videoFrame = null; inputFrame = null; topFrame = null; videoFull = false; promptedFor = ""
+                card.hide(); vpnCard.hide()
+                video = null; videoFrame = null; cueFrame = null; inputFrame = null; topFrame = null; videoFull = false; promptedFor = ""
                 editable = false
                 failed = false
+                if (url != resume?.optString("u")) resume = null
+                bare = false
+                pageBackground()
                 urlPill.hide(); rail.hide(); hint.hide()
                 if (menu.shown && !menu.editing) menu.setUrl(url)
                 server?.broadcast("""{"t":"video","gone":true}""")
@@ -323,17 +379,16 @@ class MainActivity : Activity() {
 
             override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) {
                 if (!r.isForMainFrame) return
-                failed = true
-                opening = false
-                loadBar.progress(100)
-                showToast(getString(R.string.load_failed, e.description), 5000)
-                server?.broadcast(JSONObject().put("t", "load").put("err", e.description.toString()).toString())
+                loadFailed(e.description.toString())
+                vpn.check() // the VPN's doing?
+                warnVpn()
             }
 
             override fun onPageFinished(v: WebView, url: String) {
                 if (isDivan(url)) { setState(first = true); formIn() } else {
                     pageSeen(url, v.title)
                     pageLoaded(url)
+                    resumeReading(url)
                 }
                 pushPage()
             }
@@ -365,8 +420,32 @@ class MainActivity : Activity() {
             override fun onProgressChanged(v: WebView, p: Int) {
                 if (!isDivan(v.url)) loadProgress(p)
             }
+
+            // Protected video (Widevine) plays only when the page's ask is granted. Camera, microphone and the rest stay off.
+            override fun onPermissionRequest(r: PermissionRequest) {
+                val drm = PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID
+                if (drm in r.resources) r.grant(arrayOf(drm)) else r.deny()
+            }
         }
         requestFocus()
+    }
+
+    /** A new WebView in place of one whose page process died, back on the page it showed. If that page brings it
+     *  down again within half a minute, home instead: no endless crash and reload. */
+    private fun reviveWeb(url: String?) {
+        val again = SystemClock.uptimeMillis() - crashedAt < 30_000
+        crashedAt = SystemClock.uptimeMillis()
+        fullscreen?.let(root::removeView) // the page's own fullscreen view died with it
+        fullscreen = null
+        fullscreenCb = null
+        val old = web
+        web = TvWebView(this).apply { keyboard = ::tvKeyboard }
+        root.removeView(old)
+        old.destroy()
+        root.addView(web, 0, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        setupWeb()
+        if (url == null || again || isDivan(url)) goHome() else web.loadUrl(url)
+        showToast(getString(if (again) R.string.crashed_again else R.string.crashed), 5000)
     }
 
     private fun asset(name: String) = assets.open(name).bufferedReader().use { it.readText() }
@@ -424,10 +503,11 @@ class MainActivity : Activity() {
             "tap" -> when {
                 menu.shown -> press(OK, 0)
                 videoFull -> media("toggle")
+                card.tap(cursor.cx, cursor.cy) || vpnCard.tap(cursor.cx, cursor.cy) -> cursor.pulse()
                 else -> tap()
             }
             "drag" -> if (!videoFull && !menu.shown) drag(m.optInt("p"), x, y)
-            "open" -> m.optString("u").takeIf { it.isNotBlank() }?.let(::open)
+            "open" -> m.optString("u").takeIf { it.isNotBlank() }?.let { open(it, m.optBoolean("resume")) }
             "text" -> if (menu.editing) menu.type(m.optString("s")) else insertText(m.optString("s"))
             "key" -> when (val k = m.optString("k")) {
                 "home" -> { closeMenu(); goHome() }
@@ -445,8 +525,10 @@ class MainActivity : Activity() {
             }
             "dns" -> setDns(m.optString("id"), m.optString("url"))
             "proxy" -> setProxy(m.optBoolean("on"), m.optString("url"))
-            "vpnconf" -> saveVpn(m)
-            "vpn" -> if (m.optBoolean("on")) startVpn() else Vpn.stop(this)
+            "vpnconf" -> addVpn(m)
+            "vpn" -> if (m.optBoolean("on")) startVpn(m.optString("id")) else vpn.stop()
+            "vpnrm" -> removeVpn(m.optString("id"))
+            "vpnping" -> { vpn.ping(); vpn.check() }
             "fav" -> fav(m)
             "set" -> set(m.optString("k"), m.opt("v"))
             "revoke" -> revoke()
@@ -464,9 +546,11 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun open(input: String) {
+    /** [resume]: from "Continue", so the page picks up where it was left. */
+    private fun open(input: String, resume: Boolean = false) {
         closeMenu()
         val url = toUrl(input, store.str("search"))
+        this.resume = if (resume) saved(url) else null
         opening = true
         showToast(getString(R.string.opening, hostOf(url).ifEmpty { url }), 30_000)
         server?.broadcast(JSONObject().put("t", "load").put("p", 0).put("host", hostOf(url)).toString())
@@ -567,10 +651,14 @@ class MainActivity : Activity() {
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         val code = e.keyCode
+        if (code == KeyEvent.KEYCODE_SEARCH || code == KeyEvent.KEYCODE_VOICE_ASSIST) { // the remote's mic button
+            if (e.action == KeyEvent.ACTION_UP) voiceSearch()
+            return true
+        }
         if (menu.editing) return editKey(e)
         val ours = code in ARROWS || code in OK_KEYS || code in MEDIA_KEYS || code == BACK || code == MENU
         if (!ours) return super.dispatchKeyEvent(e)
-        val busy = videoFull || card.shown || menu.shown || fullscreen != null
+        val busy = videoFull || card.shown || vpnCard.shown || menu.shown || fullscreen != null
         // On divan's own pages the page moves its focus itself (home.html, settings.html). Hand it the key and consume
         // it: when the page has nowhere to go Android would otherwise run its own focus search and jump sideways.
         if (!busy && onDivan && code != BACK && code != MENU) {
@@ -612,6 +700,7 @@ class MainActivity : Activity() {
         val c = if (code in OK_KEYS) OK else code
         if (menu.shown) return menuKey(c)
         if (card.shown && card.key(c)) return
+        if (vpnCard.shown && vpnCard.key(c)) return
         if (videoFull) {
             when (c) {
                 KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE -> media("toggle")
@@ -669,7 +758,7 @@ class MainActivity : Activity() {
 
     private fun openMenu() {
         if (onDivan || videoFull || fullscreen != null || menu.shown) return
-        card.hide(); urlPill.hide(); hint.hide(); rail.hide(); cursor.hide()
+        card.hide(); vpnCard.hide(); urlPill.hide(); hint.hide(); rail.hide(); cursor.hide()
         menu.update(store.isFav(web.url), store.zoom(hostOf(web.url)), store.str("arrows"))
         menu.show(web.url.orEmpty())
     }
@@ -754,6 +843,7 @@ class MainActivity : Activity() {
                 if (editable) inputFrame = frame
                 if (!menu.editing) server?.broadcast(JSONObject().put("t", "focus").put("editable", editable).toString())
             }
+            "bare" -> if (isMain) { bare = m.optBoolean("on"); pageBackground() }
             "top" -> if (isMain) {
                 topFrame = frame
                 val z = store.zoom(m.optString("host").removePrefix("www."))
@@ -772,22 +862,55 @@ class MainActivity : Activity() {
     private fun onVideo(m: JSONObject, frame: JavaScriptReplyProxy) {
         video = m
         videoFrame = frame
+        if (frame !== cueFrame) subs(frame)
         val dur = m.optDouble("dur", 0.0)
         // a real video, not a muted preview or a 10-second clip
         val worth = m.optBoolean("playing") && !m.optBoolean("muted") && (dur == 0.0 || dur > 45) && m.optInt("w") >= 320
         val src = m.optString("src")
-        if (worth && !videoFull && fullscreen == null && !menu.shown && src != promptedFor) {
+        if (worth && !videoFull && fullscreen == null && !menu.shown && !vpnCard.shown && src != promptedFor) {
             promptedFor = src
             if (store.on("videoPrompt")) {
                 hint.hide()
-                card.show(listOf(videoTitle(m), if (dur > 0) clock(dur) else "").filter { it.isNotEmpty() }.joinToString(" · "))
+                card.show(getString(R.string.video_ask), listOf(videoTitle(m), if (dur > 0) clock(dur) else "").filter { it.isNotEmpty() }.joinToString(" · "),
+                    getString(R.string.video_full), getString(R.string.video_not_now))
                 spot(true)
                 if (phones > 0) mediaToast.animate().alpha(1f).setDuration(200)
             }
         }
         if (videoFull) player.update(m, hostOf(web.url), videoTitle(m), phones > 0)
+        resume?.takeIf { it.optString("u") == web.url && dur > 0 }?.let { r ->
+            val at = resumeTime(dur, m.optDouble("time", 0.0), r.optDouble("vt", 0.0), r.optDouble("vd", 0.0)) ?: return@let
+            resume = null
+            if (at > 0) frame.postMessage(JSONObject().put("c", "to").put("at", at).toString())
+        }
         if (store.on("history") && dur > 0) web.url?.let { store.videoProgress(it, m.optDouble("time", 0.0), dur) }
         server?.broadcast(JSONObject(m.toString()).put("full", videoFull).toString())
+    }
+
+    private fun saved(url: String) = store.entry(url)?.let { JSONObject(it.toString()) } // a copy: the entry moves on
+
+    /** "Continue" on a page that was being read: back to where the reading stopped. A video waits for onVideo. */
+    private fun resumeReading(url: String) {
+        val r = resume?.takeIf { it.optString("u") == url } ?: return
+        val p = progress(r.optDouble("vt", 0.0), r.optDouble("vd", 0.0), r.optDouble("rp", 0.0))
+        if (p.left > 0) return
+        resume = null
+        if (p.read in 3..95) topFrame?.postMessage(JSONObject().put("c", "scrollTo").put("f", r.optDouble("rp")).toString())
+    }
+
+    private fun subs(frame: JavaScriptReplyProxy) {
+        cueFrame = frame
+        frame.postMessage(JSONObject().put("c", "cue").put("z", SUBS[store.str("subs")]).toString())
+    }
+
+    /** Under the page: divan's ink, so nothing flashes white between pages. A page with no background of its own
+     *  expects a browser's white there, or its dark text sits on ink. "Dark sites" lightens that text, so ink stays. */
+    private fun pageBackground() = web.setBackgroundColor(if (bare && !store.on("darkSites")) Color.WHITE else INK)
+
+    /** Light pages drawn dark. Sites with a dark theme of their own get it either way: divan's theme is dark. */
+    private fun darkSites() {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING))
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(web.settings, store.on("darkSites"))
     }
 
     private fun videoTitle(m: JSONObject) = web.title?.takeIf { it.isNotBlank() && it != web.url } ?: m.optString("title")
@@ -806,7 +929,7 @@ class MainActivity : Activity() {
     }
 
     private fun enterFull() {
-        card.hide()
+        card.hide(); vpnCard.hide()
         val frame = videoFrame ?: return
         frame.postMessage("""{"c":"full"}""")
         videoFull = true
@@ -843,6 +966,7 @@ class MainActivity : Activity() {
         val doh = if (id == "sys") null else PRESETS[id]?.url ?: prefs.getString("dnsUrl", null)
         resolver.use(doh, PRESETS[id]?.bootstrap.orEmpty())
         proxy.upstream = if (prefs.getBoolean("proxyOn", false)) Upstream.parse(prefs.getString("proxy", "")!!) else null
+        viaProxy = doh != null || proxy.upstream != null
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) return
         val run = Executor { it.run() }
         if (doh != null || proxy.upstream != null) {
@@ -926,44 +1050,102 @@ class MainActivity : Activity() {
         else -> PRESETS[id]?.name ?: id
     }
 
-    private fun saveVpn(m: JSONObject) {
+    /** An .ovpn file from the phone, or the login ("id") of one that's here already. Turned on right away. */
+    private fun addVpn(m: JSONObject) {
         val text = m.optString("text")
-        val user = m.optString("user")
-        val pass = m.optString("pass")
-        val err = Vpn.check(this, text, user, pass)
-        if (err != null) return reply("vpnres", false, err)
-        prefs.edit().putString("ovpn", text).putString("ovpnName", m.optString("name").ifBlank { getString(R.string.vpn_profile) })
-            .putString("ovpnUser", user).putString("ovpnPass", pass).apply()
-        reply("vpnres", true, getString(R.string.vpn_saved))
-        pushState()
+        val id = m.optString("id").ifEmpty { vpnId(text) }
+        val old = store.vpn(id) ?: SavedVpn(id, m.optString("name").ifBlank { getString(R.string.vpn_profile) }.take(80), text)
+        val v = old.copy(user = m.optString("user").ifEmpty { old.user }, pass = m.optString("pass").ifEmpty { old.pass })
+        Vpn.check(this, v)?.let { return vpnReply(it) }
+        if (Vpn.needsLogin(this, v)) return vpnReply(getString(R.string.vpn_needs_login), login = true)
+        store.putVpn(v)
+        startVpn(id)
     }
 
-    private fun startVpn() {
-        val text = prefs.getString("ovpn", null) ?: return reply("vpnres", false, getString(R.string.vpn_no_file))
-        val ask = VpnService.prepare(this)
-        if (ask != null) {
-            vpnText = R.string.vpn_confirm
-            pushState()
-            @Suppress("DEPRECATION")
-            return startActivityForResult(ask, REQ_VPN)
-        }
-        runCatching { Vpn.start(this, text, prefs.getString("ovpnUser", "")!!, prefs.getString("ovpnPass", "")!!) }
-            .onFailure { reply("vpnres", false, it.message ?: getString(R.string.vpn_start_failed)) }
+    private fun vpnReply(text: String, login: Boolean = false) {
+        server?.broadcast(JSONObject().put("t", "vpnres").put("ok", false).put("text", text).put("login", login).toString())
+    }
+
+    /** [id] "" = the one that was on last. */
+    private fun startVpn(id: String) {
+        val v = (if (id.isEmpty()) store.vpn(store.vpnCur) ?: store.vpns.firstOrNull() else store.vpn(id)) ?: return
+        val ask = VpnService.prepare(this) ?: return vpn.start(v)
+        store.vpnCur = v.id
+        vpn.asking()
+        @Suppress("DEPRECATION")
+        runCatching { startActivityForResult(ask, REQ_VPN) }.onFailure { vpnDenied() } // some TVs have no such dialog
     }
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_VOICE && resultCode == RESULT_OK) {
+            data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.takeIf { it.isNotBlank() }?.let(::open)
+        }
         if (requestCode != REQ_VPN) return
-        if (resultCode == RESULT_OK) startVpn() else vpnChanged(false, R.string.vpn_denied)
+        if (resultCode == RESULT_OK) startVpn("") else vpnDenied()
     }
 
-    private fun vpnChanged(on: Boolean, text: Int) {
-        if (on != vpnOn) showToast(getString(if (on) R.string.vpn_on_toast else R.string.vpn_off_toast))
-        vpnOn = on
-        vpnText = text
+    /** What's said opens like what's typed: an address, or a search. The TV's own voice input listens. */
+    private fun voiceSearch() {
+        val ask = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
+        @Suppress("DEPRECATION")
+        runCatching { startActivityForResult(ask, REQ_VOICE) }.onFailure { showToast(getString(R.string.voice_none), 4000) }
+    }
+
+    private fun vpnDenied() {
+        vpn.denied()
+        vpnReply(getString(R.string.vpn_denied))
+    }
+
+    private fun removeVpn(id: String) {
+        if (id == store.vpnCur && vpn.phase != VpnPhase.OFF) vpn.stop()
+        store.removeVpn(id)
         pushState()
+    }
+
+    private fun vpnChanged(from: VpnPhase) {
+        val now = vpn.phase
+        if (now != from) when {
+            now == VpnPhase.OK -> showToast(getString(R.string.vpn_on_toast, vpnName(store.vpn(store.vpnCur))))
+            now == VpnPhase.OFF && from != VpnPhase.ASK -> showToast(getString(R.string.vpn_off_toast))
+            now.failed -> warnVpn()
+        }
+        if (!now.failed) vpnCard.hide()
+        pushState()
+    }
+
+    /** The VPN is on but no good: a card on a site, elsewhere a toast (home and settings say the rest themselves). */
+    private fun warnVpn() {
+        val p = vpn.phase
+        if (!p.failed) return
+        val title = getString(if (p == VpnPhase.BAD) R.string.vpn_bad else R.string.vpn_dead)
+        if (onDivan || videoFull || fullscreen != null || menu.shown) return showToast(title, 5000)
+        val why = when {
+            p == VpnPhase.BAD -> R.string.vpn_bad_why
+            vpn.why == "auth" -> R.string.vpn_dead_auth
+            vpn.why == "net" -> R.string.vpn_dead_net
+            else -> R.string.vpn_dead_why
+        }
+        val name = vpnName(store.vpn(store.vpnCur))
+        val back = lastGood(store.vpns, store.vpnCur)?.let { if (vpnName(it) == name) it.name else vpnName(it) } // two in one country
+        card.hide(); hint.hide()
+        vpnCard.show(title, getString(why, name) + if (vpnMissing()) " · " + getString(R.string.vpn_missing) else "",
+            back?.let { getString(R.string.vpn_back, it) } ?: getString(R.string.vpn_turn_off), getString(R.string.vpn_others))
+    }
+
+    /** It should be on, but can't connect, and divan's traffic goes out without it. */
+    private fun vpnMissing(): Boolean {
+        val cm = getSystemService(ConnectivityManager::class.java)
+        return vpn.phase == VpnPhase.DEAD && cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == false
+    }
+
+    private fun vpnName(v: SavedVpn?) = when {
+        v == null -> ""
+        v.cc.isEmpty() -> v.name
+        else -> Locale("", v.cc).getDisplayCountry(resources.configuration.locales[0])
     }
 
     private fun reply(t: String, ok: Boolean, text: String) {
@@ -978,6 +1160,8 @@ class MainActivity : Activity() {
             "popups" -> web.settings.javaScriptCanOpenWindowsAutomatically = !store.on("popups")
             "tvKeyboard" -> keyboardChanged()
             "lang" -> return changeLanguage()
+            "darkSites" -> { darkSites(); pageBackground() }
+            "subs" -> videoFrame?.let(::subs)
         }
         pushState()
     }
@@ -1049,13 +1233,17 @@ class MainActivity : Activity() {
 
     private fun phonesJson() = JSONArray(phoneNames.map { JSONObject().put("name", it) })
     private fun dnsJson() = JSONObject().put("id", prefs.getString("dns", "sys")).put("url", prefs.getString("dnsUrl", "")).put("name", dnsName())
-    private fun vpnJson() = JSONObject().put("has", prefs.contains("ovpn")).put("name", prefs.getString("ovpnName", ""))
-        .put("on", vpnOn).put("text", getString(vpnText))
+    private fun vpnJson() = JSONObject().put("phase", vpn.phase.name.lowercase(Locale.ROOT)).put("why", vpn.why).put("missing", vpnMissing())
+        .put("cur", store.vpnCur).put("back", lastGood(store.vpns, store.vpnCur)?.id ?: "")
+        .put("list", JSONArray(store.vpns.map {
+            JSONObject().put("id", it.id).put("name", it.name).put("cc", it.cc).put("user", it.user).put("ms", it.ms)
+                .put("okAt", it.okAt).put("badAt", it.badAt).put("ping", vpn.pings[it.id] ?: 0)
+        }))
     private fun proxyJson() = JSONObject().put("on", proxy.upstream != null)
         .put("label", Upstream.parse(prefs.getString("proxy", "")!!)?.label ?: "")
 
     private fun pushState() {
-        val s = JSONObject().put("t", "state").put("dns", dnsJson()).put("vpn", vpnJson().put("user", prefs.getString("ovpnUser", "")))
+        val s = JSONObject().put("t", "state").put("dns", dnsJson()).put("vpn", vpnJson())
             .put("proxy", proxyJson()).put("settings", store.settings()).put("phones", phonesJson())
         server?.broadcast(s.toString())
         if (onDivan) setState()
@@ -1069,7 +1257,7 @@ class MainActivity : Activity() {
 
     /** Our page with the current state already inside, so its first frame shows real data rather than placeholders
      *  until onPageFinished's setState. A page restored from history has its old state until then. */
-    private fun page(name: String) = asset(name).replaceFirst("<head>",
+    private fun page(name: String) = assets.page(name).replaceFirst("<head>",
         "<head><script>window.__state=${stateJson().toString().replace("<", "\\u003c")}</script>") // no "</script>" from titles
 
     private fun openSettings(sec: String?) {
@@ -1135,7 +1323,7 @@ class MainActivity : Activity() {
     private fun pageLoaded(url: String) {
         if (!url.startsWith("http") || menu.shown || videoFull) return
         urlPill.show(url, store.zoom(hostOf(url)))
-        if (++loads <= 3 && store.on("hints") && !card.shown) hint.show(phones > 0)
+        if (++loads <= 3 && store.on("hints") && !card.shown && !vpnCard.shown) hint.show(phones > 0)
     }
 
     /** A ~320×180 picture of the page for "Continue" and the phone. */
@@ -1164,6 +1352,53 @@ class MainActivity : Activity() {
         server?.broadcast(msg)
     }
 
+    /** A link to a file. On a TV that's an app: divan fetches the APK as the page would (its cookies, DNS, proxy)
+     *  and hands it to the system installer. Other files have nowhere to go. */
+    private fun download(url: String, ua: String, disposition: String?, mime: String?) {
+        opening = false
+        val name = URLUtil.guessFileName(url, disposition, mime)
+        if (mime != APK_MIME && !name.endsWith(".apk", ignoreCase = true)) return showToast(getString(R.string.dl_not_app), 4000)
+        if (downloading) return
+        downloading = true
+        showToast(getString(R.string.dl_start, name), 60_000)
+        val apk = File(cacheDir, "download.apk")
+        val cookie = CookieManager.getInstance().getCookie(url)
+        val referer = web.url?.takeIf { it.startsWith("http") }
+        val net = if (viaProxy) Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", proxy.port)) else Proxy.NO_PROXY
+        thread {
+            val got = runCatching {
+                (URL(url).openConnection(net) as HttpURLConnection).apply {
+                    connectTimeout = 10_000
+                    readTimeout = 20_000
+                    setRequestProperty("User-Agent", ua)
+                    cookie?.let { setRequestProperty("Cookie", it) }
+                    referer?.let { setRequestProperty("Referer", it) }
+                }.saveTo(apk) { p -> main.post { showToast(getString(R.string.dl_progress, name, p), 60_000) } }
+            }.isSuccess
+            val app = got && packageManager.getPackageArchiveInfo(apk.path, 0) != null
+            main.post {
+                downloading = false
+                when {
+                    !got -> showToast(getString(R.string.dl_failed, name), 5000)
+                    !app -> showToast(getString(R.string.dl_bad_apk, name), 5000)
+                    else -> {
+                        main.removeCallbacks(hideToast)
+                        hideToast.run()
+                        if (!installApk(apk)) waitingApk = apk
+                    }
+                }
+            }
+        }
+    }
+
+    private fun loadFailed(why: String) {
+        failed = true
+        opening = false
+        loadBar.progress(100)
+        showToast(getString(R.string.load_failed, why), 5000)
+        server?.broadcast(JSONObject().put("t", "load").put("err", why).toString())
+    }
+
     private fun showToast(text: String, ms: Long = 2500) {
         toast.text = text
         toast.animate().cancel()
@@ -1174,6 +1409,7 @@ class MainActivity : Activity() {
 
     /** Lime line on the TV, plus the phone's "Opening on TV" bar (every 10 % is plenty). */
     private fun loadProgress(p: Int) {
+        if (failed && p < 100) return // a refused certificate leaves the load hanging at its last step
         loadBar.progress(p)
         if (p == 100 || p - loadSent >= 10 || p < loadSent) {
             loadSent = p
